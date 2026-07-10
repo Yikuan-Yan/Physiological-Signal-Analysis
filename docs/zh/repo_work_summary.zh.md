@@ -208,7 +208,7 @@ MIT-BIH PSG 阶段是在 Sleep-EDF 暴露出“stage-only data 不足以回答�
 | MIT-BIH complete respiratory report | `reports/mit_bih_psg/complete_record_respiratory_pilot.md` |
 | MIT-BIH dataset decision | `reports/mit_bih_psg/complete_record_dataset_decision.md` |
 | MIT-BIH readiness table | `results/mit_bih_psg/complete_record_dataset_readiness.csv` |
-| Respiratory dataset candidates | `reports/project/respiratory_dataset_candidates.md` |
+| Respiratory dataset candidates | `docs/project/respiratory_dataset_candidates.md` |
 
 ## 复现命令
 

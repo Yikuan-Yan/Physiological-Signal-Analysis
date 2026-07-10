@@ -52,4 +52,4 @@ uv run python -m physio_signal_lab.cli run-mit-bih-psg-respiratory-pilot --confi
 
 ## Next Dataset Direction
 
-MIT-BIH PSG is now integrated for respiratory-event and sleep-aligned SO2 oxygenation learning across all 18 records. Use `reports/mit_bih_psg/complete_record_dataset_decision.md` and `reports/project/respiratory_dataset_candidates.md` to drive source AHI alignment, SO2 artifact review, and any later richer-PSG dataset decision.
+MIT-BIH PSG is now integrated for respiratory-event and sleep-aligned SO2 oxygenation learning across all 18 records. Use `reports/mit_bih_psg/complete_record_dataset_decision.md` and `docs/project/respiratory_dataset_candidates.md` to drive source AHI alignment, SO2 artifact review, and any later richer-PSG dataset decision.

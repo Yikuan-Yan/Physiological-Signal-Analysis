@@ -39,7 +39,7 @@ The following values are read from tracked artifacts in this repository. They ar
 | Sleep-EDF | 54,587 included epochs; YASA accuracy `0.823310`, balanced accuracy `0.721763`, macro-F1 `0.658405`, kappa `0.675571` | `results/sleep_edf/twenty_record_*` |
 | MIT-BIH PSG | 10,197 annotation epochs; 3,162 sleep-only respiratory tokens; oxygen review statuses: 13 unavailable, 3 artifact review, 2 ready | `results/mit_bih_psg/all_record_*` |
 
-Detailed usage notes and audit commentary are in [`WORK_GUIDE.md`](WORK_GUIDE.md). A concise project-state summary is in [`reports/project/project_state_summary.md`](reports/project/project_state_summary.md). Chinese-language source documents are archived under [`zh/`](zh/).
+Detailed usage notes and audit commentary are in [`WORK_GUIDE.md`](WORK_GUIDE.md). A concise project-state summary is in [`docs/project/project_state_summary.md`](docs/project/project_state_summary.md). Dated reviews are under [`docs/reviews/`](docs/reviews/), and Chinese-language source documents are archived under [`docs/zh/`](docs/zh/).
 
 ## Repository Layout
 
@@ -50,7 +50,10 @@ configs/                         YAML configuration for the three pipelines
   mit_bih_psg/default.yaml
 
 data/manifests/                  Data source, local path, and SHA-256 contracts
-docs/                            Public documentation, excluding ignored planning drafts
+docs/                            Durable project documentation
+  project/                       Project state and historical technical reviews
+  reviews/                       Dated repository reviews and audits
+  zh/                            Chinese-language archived source documents
 src/physio_signal_lab/           Python package and CLI
   cli.py                         CLI subcommands
   io/                            WFDB / EDF data access
@@ -66,7 +69,6 @@ results/                         Tracked CSV outputs
 reports/                         Tracked Markdown reports
 figures/                         Tracked figures
 releases/hrv-core-v0.1.0/        Existing HRV provenance bundle
-zh/                              Chinese-language archived source documents
 ```
 
 ## Environment

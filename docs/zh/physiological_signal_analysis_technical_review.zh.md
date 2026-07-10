@@ -124,7 +124,7 @@ docs/plans/public_real_physiological_signal_analysis_plan_v4.md
 当前实现已从单一 HRV 项目扩展为三个 domain：
 
 ```text
-reports/project/repo_work_summary.md
+docs/zh/repo_work_summary.zh.md
 ```
 
 其中概括了：

@@ -6,7 +6,7 @@ Review target: `Physiological Signal Analysis`
 
 Conclusion label: mature research prototype / educational method-development workbench
 
-This English document replaces the original Chinese technical review in the public-facing report path. The Chinese source version is preserved in `zh/physiological_signal_analysis_technical_review.zh.md`.
+This English document replaces the original Chinese technical review in the public-facing documentation path. The Chinese source version is preserved in `docs/zh/physiological_signal_analysis_technical_review.zh.md`.
 
 ## 0. Executive Summary
 
