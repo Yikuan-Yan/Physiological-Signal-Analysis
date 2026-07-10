@@ -12,7 +12,7 @@ This guide separates evidence types so tracked artifacts are not confused with a
 | --- | --- | --- |
 | Repository-code evidence | Directly visible in source, config, tests, or file layout | `src/physio_signal_lab/features/hrv_time.py` implements SDNN |
 | Tracked-artifact evidence | Existing CSV, report, or image artifacts committed to the repository | `results/sleep_edf/twenty_record_yasa_metrics.csv` |
-| Historical repository statement | A report states that a run happened, but the current no-raw checkout cannot independently repeat it | `reports/project/final_state_and_technical_review_response.md` records `70 passed` |
+| Historical repository statement | A report states that a run happened, but the current no-raw checkout cannot independently repeat it | `docs/project/final_state_and_technical_review_response.md` records `70 passed` |
 | External background | Official documentation, papers, or related tools used for interpretation | PhysioNet, SciPy, YASA, HRV Task Force |
 
 The public repository does not include `.git/` internals or `data/raw/`. Therefore a reader can inspect source, configuration, tests, tracked outputs, and reports, but cannot independently rerun the full waveform pipelines without restoring the public datasets.
@@ -107,7 +107,9 @@ reports/                         Tracked Markdown reports
 figures/                         Tracked PNG figures
 tests/                           Regression tests
 releases/hrv-core-v0.1.0/        HRV metadata release bundle
-zh/                              Archived Chinese-language source documents
+docs/project/                    Project state and historical technical reviews
+docs/reviews/                    Dated repository reviews and audits
+docs/zh/                         Archived Chinese-language source documents
 ```
 
 The largest maintainability hotspots are:
@@ -377,7 +379,7 @@ Tracked summary:
 
 ### 10.2 Historical Full-Data Validation
 
-`reports/project/final_state_and_technical_review_response.md` records the latest full-data closure state:
+`docs/project/final_state_and_technical_review_response.md` records the latest full-data closure state:
 
 - `pytest`: 70 passed;
 - Fantasia validation: 0 missing files and 0 checksum mismatches;
@@ -542,8 +544,9 @@ Two possible long-term routes:
 | HRV reports | `reports/hrv/core_report.md` |
 | Sleep reports | `reports/sleep_edf/` |
 | MIT-BIH reports | `reports/mit_bih_psg/` |
-| Project state | `reports/project/final_state_and_technical_review_response.md`, `reports/project/project_state_summary.md` |
-| Chinese source archive | `zh/` |
+| Project state | `docs/project/final_state_and_technical_review_response.md`, `docs/project/project_state_summary.md` |
+| Repository reviews | `docs/reviews/` |
+| Chinese source archive | `docs/zh/` |
 
 ## 18. External References
 

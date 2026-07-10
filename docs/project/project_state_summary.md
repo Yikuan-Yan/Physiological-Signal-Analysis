@@ -2,7 +2,7 @@
 
 Updated: 2026-06-24
 
-This short summary preserves the executive-summary value of the previous Chinese `repo_work_summary.md`. The full Chinese source is archived at `zh/repo_work_summary.zh.md`.
+This short summary preserves the executive-summary value of the previous Chinese `repo_work_summary.md`. The full Chinese source is archived at `docs/zh/repo_work_summary.zh.md`.
 
 ## One-Paragraph Status
 
@@ -26,7 +26,7 @@ Raw waveform files remain outside Git under `data/raw/`. The repository commits 
 - Manifests: `data/manifests/*.csv`.
 - Outputs: `results/`, `reports/`, `figures/`.
 - HRV release bundle: `releases/hrv-core-v0.1.0/`.
-- Chinese source documents: `zh/`.
+- Chinese source documents: `docs/zh/`.
 
 The codebase already has a reusable package structure, CLI workflows, scoped output prefixes, validation commands, and regression tests. It is still not a fully hermetic clean-checkout release because full reruns require restored public raw data.
 
@@ -157,8 +157,9 @@ The repository does not claim:
 | --- | --- |
 | Public README | `README.md` |
 | Detailed work guide | `WORK_GUIDE.md` |
-| Final state and review response | `reports/project/final_state_and_technical_review_response.md` |
-| Technical review | `reports/project/physiological_signal_analysis_technical_review.md` |
+| Final state and review response | `docs/project/final_state_and_technical_review_response.md` |
+| Technical review | `docs/project/physiological_signal_analysis_technical_review.md` |
+| Current repository review | `docs/reviews/repository_review_2026-07-11.md` |
 | HRV core report | `reports/hrv/core_report.md` |
 | Frozen HRV release bundle | `releases/hrv-core-v0.1.0/` |
 | Sleep-EDF twenty-record benchmark | `reports/sleep_edf/twenty_record_benchmark.md` |

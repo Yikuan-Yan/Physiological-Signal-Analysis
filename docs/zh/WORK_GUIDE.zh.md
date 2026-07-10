@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 仓库代码证据 | 直接来自源码、配置、测试或文件结构 | `src/physio_signal_lab/features/hrv_time.py` 中的 SDNN 实现 |
 | Tracked artifact 证据 | 归档中已有的 CSV、报告和图片 | `results/sleep_edf/twenty_record_yasa_metrics.csv` |
-| 仓库历史陈述 | 仓库内报告记录的历史运行，但本次无法独立复核 | `reports/project/final_state_and_technical_review_response.md` 记录“70 passed” |
+| 仓库历史陈述 | 仓库内报告记录的历史运行，但本次无法独立复核 | `docs/project/final_state_and_technical_review_response.md` 记录“70 passed” |
 | 外部背景 | 官方文档、论文或同类项目，用于解释技术语境 | PhysioNet、SciPy、YASA、HRV Task Force |
 
 本次归档不含 `.git/` 和 `data/raw/`。因此：
@@ -29,11 +29,11 @@
 
 仓库尝试解决的不是单一算法问题，而是“如何把公开生理信号数据做成可审计的分析流程”。直接证据包括：
 
-- [`configs/`](configs/) 固定 dataset selection、algorithm parameters 和 output paths；
-- [`data/manifests/`](data/manifests/) 记录 source URL、local path、SHA-256、inclusion status；
-- [`src/physio_signal_lab/cli.py`](src/physio_signal_lab/cli.py) 提供 17 个 CLI subcommands；
-- [`results/`](results/)、[`reports/`](reports/) 和 [`figures/`](figures/) 保存机器可读输出与解释性产物；
-- [`tests/`](tests/) 覆盖数值逻辑、数据契约、report gate 和 release metadata。
+- [`configs/`](../../configs/) 固定 dataset selection、algorithm parameters 和 output paths；
+- [`data/manifests/`](../../data/manifests/) 记录 source URL、local path、SHA-256、inclusion status；
+- [`src/physio_signal_lab/cli.py`](../../src/physio_signal_lab/cli.py) 提供 17 个 CLI subcommands；
+- [`results/`](../../results/)、[`reports/`](../../reports/) 和 [`figures/`](../../figures/) 保存机器可读输出与解释性产物；
+- [`tests/`](../../tests/) 覆盖数值逻辑、数据契约、report gate 和 release metadata。
 
 项目当前覆盖三个问题域：
 
@@ -51,7 +51,7 @@
 
 ### 2.3 目标用户与使用场景
 
-仓库没有一个独立 metadata 字段明确声明 target audience。根据 `reports/project/final_state_and_technical_review_response.md`、各 domain reports 的措辞和 CLI 设计，可以合理判断主要面向：
+仓库没有一个独立 metadata 字段明确声明 target audience。根据 `docs/project/final_state_and_technical_review_response.md`、各 domain reports 的措辞和 CLI 设计，可以合理判断主要面向：
 
 - 需要公开数据、可追踪参数和结果表的 physiological signal researchers；
 - 学习 ECG/HRV、sleep staging 或 respiratory annotation analysis 的技术读者；
@@ -63,7 +63,7 @@
 
 ### 3.1 Packaging 与依赖
 
-[`pyproject.toml`](pyproject.toml) 声明：
+[`pyproject.toml`](../../pyproject.toml) 声明：
 
 | 项目 | 仓库状态 |
 | --- | --- |
@@ -72,7 +72,7 @@
 | Python | `>=3.11,<3.14` |
 | Build backend | Hatchling |
 | CLI entry point | `physio-signal-lab = physio_signal_lab.cli:main` |
-| Lockfile | [`uv.lock`](uv.lock) |
+| Lockfile | [`uv.lock`](../../uv.lock) |
 | Core dependencies | Matplotlib、NeuroKit2、NumPy、pandas、PyYAML、SciPy、WFDB |
 | `dev` extra | pytest |
 | `sleep` extra | MNE、scikit-learn、YASA；YASA 仅在 Python `<3.13` 安装 |
@@ -92,7 +92,7 @@
 
 ### 3.3 Packaging metadata 的已知偏差
 
-[`pyproject.toml`](pyproject.toml) 的 description 仍只写 ECG/HRV，未覆盖 Sleep-EDF 和 MIT-BIH PSG。`readme` 仍指向 `docs/plans/public_real_physiological_signal_analysis_plan_v4.md`，不是项目首页 README；这反映 packaging metadata 落后于实际 scope。
+[`pyproject.toml`](../../pyproject.toml) 的 description 仍只写 ECG/HRV，未覆盖 Sleep-EDF 和 MIT-BIH PSG。`readme` 仍指向 `docs/plans/public_real_physiological_signal_analysis_plan_v4.md`，不是项目首页 README；这反映 packaging metadata 落后于实际 scope。
 
 ## 4. 仓库架构
 
@@ -132,14 +132,14 @@ releases/hrv-core-v0.1.0/        HRV metadata-style frozen bundle
 
 源码共有 29 个 Python files、约 8,177 行。最大的两个 domain modules 是：
 
-- [`src/physio_signal_lab/mit_bih_psg.py`](src/physio_signal_lab/mit_bih_psg.py)：2,160 行；
-- [`src/physio_signal_lab/sleep_quality.py`](src/physio_signal_lab/sleep_quality.py)：1,065 行。
+- [`src/physio_signal_lab/mit_bih_psg.py`](../../src/physio_signal_lab/mit_bih_psg.py)：2,160 行；
+- [`src/physio_signal_lab/sleep_quality.py`](../../src/physio_signal_lab/sleep_quality.py)：1,065 行。
 
 它们同时承担 parsing、metrics、policy、plotting、reporting 和 orchestration，是当前最明显的 maintainability hotspot。
 
 ### 4.2 CLI 表面
 
-[`src/physio_signal_lab/cli.py`](src/physio_signal_lab/cli.py) 定义 17 个 subcommands：
+[`src/physio_signal_lab/cli.py`](../../src/physio_signal_lab/cli.py) 定义 17 个 subcommands：
 
 ```text
 validate-data
@@ -167,7 +167,7 @@ run-ecg-core
 
 ### 5.1 Manifest schema
 
-[`src/physio_signal_lab/manifest.py`](src/physio_signal_lab/manifest.py) 固定 11 列：
+[`src/physio_signal_lab/manifest.py`](../../src/physio_signal_lab/manifest.py) 固定 11 列：
 
 ```text
 dataset, version, doi, license, access_date, source_url,
@@ -246,7 +246,7 @@ flowchart LR
 
 ### 6.2 Fantasia I/O
 
-[`src/physio_signal_lab/io/fantasia.py`](src/physio_signal_lab/io/fantasia.py) 使用 WFDB：
+[`src/physio_signal_lab/io/fantasia.py`](../../src/physio_signal_lab/io/fantasia.py) 使用 WFDB：
 
 - 根据 `channel_name: ECG` 定位 channel；
 - 从 header comments 解析 age/sex；
@@ -258,14 +258,14 @@ Record ID 和 cohort 的编码依赖 Fantasia naming convention，不是通用 c
 
 ### 6.3 R-peak detector benchmark
 
-[`src/physio_signal_lab/evaluation/peak_benchmark.py`](src/physio_signal_lab/evaluation/peak_benchmark.py) 调用 NeuroKit2 的 ECG cleaning 和 peak detection。配置见 [`configs/hrv/core.yaml`](configs/hrv/core.yaml)：
+[`src/physio_signal_lab/evaluation/peak_benchmark.py`](../../src/physio_signal_lab/evaluation/peak_benchmark.py) 调用 NeuroKit2 的 ECG cleaning 和 peak detection。配置见 [`configs/hrv/core.yaml`](../../configs/hrv/core.yaml)：
 
 - `clean_method: neurokit`；
 - `peak_method: neurokit`；
 - tolerance：50 ms、100 ms；
 - 为最差 records 生成 30 s peak overlays。
 
-[`evaluation/peak_matching.py`](src/physio_signal_lab/evaluation/peak_matching.py) 的匹配不是简单 greedy nearest-neighbour：
+[`evaluation/peak_matching.py`](../../src/physio_signal_lab/evaluation/peak_matching.py) 的匹配不是简单 greedy nearest-neighbour：
 
 1. 把 reference 和 detected samples 按 tolerance overlap 划分 connected components；
 2. 单点 component 直接 nearest match；
@@ -276,7 +276,7 @@ Record ID 和 cohort 的编码依赖 Fantasia naming convention，不是通用 c
 
 ### 6.4 RR 与 NN 规则
 
-[`features/rr_nn.py::reference_intervals_for_record()`](src/physio_signal_lab/features/rr_nn.py) 对相邻 reference annotations 构造 RR interval：
+[`features/rr_nn.py::reference_intervals_for_record()`](../../src/physio_signal_lab/features/rr_nn.py) 对相邻 reference annotations 构造 RR interval：
 
 - 两端 symbols 都必须属于 `normal_symbols`，当前仅 `N`；
 - RR duration 必须在 300–2000 ms；
@@ -295,7 +295,7 @@ window_index = floor(end_time_s / window_seconds)
 
 ### 6.5 Time-domain HRV
 
-[`features/hrv_time.py`](src/physio_signal_lab/features/hrv_time.py) 实现：
+[`features/hrv_time.py`](../../src/physio_signal_lab/features/hrv_time.py) 实现：
 
 - `mean_nn_ms = mean(NN)`；
 - `sdnn_ms = std(NN, ddof=1)`；
@@ -308,7 +308,7 @@ HRV 标准背景可参考 [1996 HRV Task Force statement](https://doi.org/10.116
 
 ### 6.6 Frequency-domain HRV
 
-[`features/hrv_frequency.py`](src/physio_signal_lab/features/hrv_frequency.py) 同时实现两条路线。
+[`features/hrv_frequency.py`](../../src/physio_signal_lab/features/hrv_frequency.py) 同时实现两条路线。
 
 **Welch：**
 
@@ -332,14 +332,14 @@ SciPy 的 [Lomb–Scargle](https://docs.scipy.org/doc/scipy/reference/generated/
 
 ### 6.7 Artifact sensitivity
 
-[`evaluation/artifacts.py`](src/physio_signal_lab/evaluation/artifacts.py) 在 NN interval / beat-time representation 上注入：
+[`evaluation/artifacts.py`](../../src/physio_signal_lab/evaluation/artifacts.py) 在 NN interval / beat-time representation 上注入：
 
 - `missed_beat`；
 - `spurious_extra_beat`；
 - `timestamp_jitter`；
 - `ectopic_short_long`。
 
-实验网格来自 [`configs/hrv/core.yaml`](configs/hrv/core.yaml)：4 types × 4 rates × 20 repeats × 3 strategies × 40 records = 38,400 rows。
+实验网格来自 [`configs/hrv/core.yaml`](../../configs/hrv/core.yaml)：4 types × 4 rates × 20 repeats × 3 strategies × 40 records = 38,400 rows。
 
 Strategies：
 
@@ -353,7 +353,7 @@ Strategies：
 
 ### 6.8 Uncertainty
 
-[`features/uncertainty.py`](src/physio_signal_lab/features/uncertainty.py) 先对每个 record 的 windows 取 median，再在 record level 做 percentile bootstrap：
+[`features/uncertainty.py`](../../src/physio_signal_lab/features/uncertainty.py) 先对每个 record 的 windows 取 median，再在 record level 做 percentile bootstrap：
 
 - estimator：`median_of_record_window_medians`；
 - iterations：2000；
@@ -389,18 +389,18 @@ flowchart LR
 
 ### 7.2 Selection 与 data access
 
-[`configs/sleep_edf/default.yaml`](configs/sleep_edf/default.yaml) 明确：
+[`configs/sleep_edf/default.yaml`](../../configs/sleep_edf/default.yaml) 明确：
 
 - 只包含 `sleep-cassette`，排除 `sleep-telemetry`；
 - 对 sorted subjects 400–419 选择 first available night；
 - pilot subjects 为 400、401；
 - 每个 record 包含 PSG EDF 与 Hypnogram EDF，共 40 files。
 
-[`io/sleep_edf.py`](src/physio_signal_lab/io/sleep_edf.py) 会解析 PhysioNet index HTML、配对 PSG/Hypnogram、使用 `.part` 临时文件下载，然后 rename。依赖网页目录结构，若 PhysioNet listing markup 改变，preflight parser 可能失效。
+[`io/sleep_edf.py`](../../src/physio_signal_lab/io/sleep_edf.py) 会解析 PhysioNet index HTML、配对 PSG/Hypnogram、使用 `.part` 临时文件下载，然后 rename。依赖网页目录结构，若 PhysioNet listing markup 改变，preflight parser 可能失效。
 
 ### 7.3 Annotation expansion
 
-[`evaluation/sleep_staging.py::expand_stage_annotations()`](src/physio_signal_lab/evaluation/sleep_staging.py) 的实现值得肯定：
+[`evaluation/sleep_staging.py::expand_stage_annotations()`](../../src/physio_signal_lab/evaluation/sleep_staging.py) 的实现值得肯定：
 
 - epoch index 由 annotation true onset / 30 s 计算；
 - non-grid onset 会报错；
@@ -445,11 +445,11 @@ YASA 官方文档更偏好 central EEG derivation；仓库在 config 中已明�
 
 YASA worker 使用单独 subprocess 和 timeout，避免单条 full-night job 无限阻塞。输出包括 stage prediction、probability、各阶段 timing 和 dependency versions。
 
-性能问题：[`yasa_profile_worker.py`](src/physio_signal_lab/yasa_profile_worker.py) 先 `read_raw_edf(..., preload=True)`，再做 optional crop。即使只 profile 120 s，也先把整夜 EDF 载入内存；更合理的是先 lazy read/crop，再 preload 所需区间。
+性能问题：[`yasa_profile_worker.py`](../../src/physio_signal_lab/yasa_profile_worker.py) 先 `read_raw_edf(..., preload=True)`，再做 optional crop。即使只 profile 120 s，也先把整夜 EDF 载入内存；更合理的是先 lazy read/crop，再 preload 所需区间。
 
 ### 7.6 Sleep staging metrics
 
-[`sleep_staging.py::_metrics_row()`](src/physio_signal_lab/evaluation/sleep_staging.py) 输出：
+[`sleep_staging.py::_metrics_row()`](../../src/physio_signal_lab/evaluation/sleep_staging.py) 输出：
 
 - accuracy；
 - balanced accuracy；
@@ -461,7 +461,7 @@ YASA worker 使用单独 subprocess 和 timeout，避免单条 full-night job �
 
 ### 7.7 Sleep-quality metrics
 
-[`sleep_quality.py::sleep_quality_metrics()`](src/physio_signal_lab/sleep_quality.py) 保留 elapsed epoch timeline，不会把 excluded/missing epochs 静默压缩。主要 outputs 包括：
+[`sleep_quality.py::sleep_quality_metrics()`](../../src/physio_signal_lab/sleep_quality.py) 保留 elapsed epoch timeline，不会把 excluded/missing epochs 静默压缩。主要 outputs 包括：
 
 - total sleep time；
 - recording/observed sleep efficiency；
@@ -505,7 +505,7 @@ flowchart LR
 
 ### 8.2 `.st` annotation parsing
 
-[`mit_bih_psg.py::parse_aux_note()`](src/physio_signal_lab/mit_bih_psg.py) 把每条 `aux_note` 按空格拆分：
+[`mit_bih_psg.py::parse_aux_note()`](../../src/physio_signal_lab/mit_bih_psg.py) 把每条 `aux_note` 按空格拆分：
 
 - 第一个 token 视为 sleep stage；
 - 其余 tokens 视为 events；
@@ -526,7 +526,7 @@ arousal-linked:   HA, X, CAA
 
 ### 8.3 AHI-style burden
 
-[`respiratory_metrics()`](src/physio_signal_lab/mit_bih_psg.py) 计算：
+[`respiratory_metrics()`](../../src/physio_signal_lab/mit_bih_psg.py) 计算：
 
 ```text
 AHI-style burden = 睡眠 epoch 中 respiratory event token 总数 / sleep hours
@@ -546,7 +546,7 @@ Alignment policy：
 
 ### 8.4 SpO₂ 和 ODI proxy
 
-[`oxygen_saturation_metrics()`](src/physio_signal_lab/mit_bih_psg.py) 的主要规则：
+[`oxygen_saturation_metrics()`](../../src/physio_signal_lab/mit_bih_psg.py) 的主要规则：
 
 - channel name 包含 `so2`、`spo2`、`sao2`、`oxygen` 或 `oxim`；
 - 取第一个匹配 channel；
@@ -563,7 +563,7 @@ Alignment policy：
 
 ### 8.5 Dataset-readiness gate
 
-[`dataset_readiness()`](src/physio_signal_lab/mit_bih_psg.py) 组合：
+[`dataset_readiness()`](../../src/physio_signal_lab/mit_bih_psg.py) 组合：
 
 - dynamic respiration channel；
 - source-AHI alignment；
@@ -645,7 +645,7 @@ Alignment policy：
 
 ### 9.3 历史完成陈述
 
-[`reports/project/final_state_and_technical_review_response.md`](reports/project/final_state_and_technical_review_response.md) 记录：
+[`docs/project/final_state_and_technical_review_response.md`](../project/final_state_and_technical_review_response.md) 记录：
 
 - local commit：`f971715 Close correctness gaps in physiological pipelines`；
 - `compileall` passed；
@@ -1039,7 +1039,7 @@ A 应作为默认 CI test；B 作为可选 full-data validation。
 
 ### 15.7 Release 完整性
 
-[`release.py::build_release_bundle()`](src/physio_signal_lab/release.py) 实际 copy：
+[`release.py::build_release_bundle()`](../../src/physio_signal_lab/release.py) 实际 copy：
 
 - config；
 - manifest；
@@ -1121,8 +1121,8 @@ Dataset manifests 的 ODC Attribution license 只覆盖对应数据文件。任�
 | --- | --- |
 | Project plan | `docs/plans/public_real_physiological_signal_analysis_plan_v4.md` |
 | Repository structure | `docs/repository_structure.md` |
-| Final-state historical claims | `reports/project/final_state_and_technical_review_response.md` |
-| Existing technical review | `reports/project/physiological_signal_analysis_technical_review.md` |
+| Final-state historical claims | `docs/project/final_state_and_technical_review_response.md` |
+| Existing technical review | `docs/project/physiological_signal_analysis_technical_review.md` |
 | HRV config/report | `configs/hrv/core.yaml`, `reports/hrv/core_report.md` |
 | Sleep config/20-record reports | `configs/sleep_edf/default.yaml`, `reports/sleep_edf/twenty_record_benchmark.md` |
 | MIT config/reports | `configs/mit_bih_psg/default.yaml`, `reports/mit_bih_psg/all_record_respiratory_pilot.md` |

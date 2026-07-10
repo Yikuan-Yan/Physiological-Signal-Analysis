@@ -38,7 +38,7 @@
 | Sleep-EDF | 54,587 included epochs；YASA accuracy `0.823310`、balanced accuracy `0.721763`、macro-F1 `0.658405`、κ `0.675571` | `results/sleep_edf/twenty_record_*` |
 | MIT-BIH PSG | 10,197 annotation epochs；3,162 sleep-only respiratory tokens；oxygen review 为 13 unavailable、3 artifact review、2 ready | `results/mit_bih_psg/all_record_*` |
 
-详细结果、算法解释和评价见 [`WORK_GUIDE.md`](WORK_GUIDE.md)。
+详细结果、算法解释和评价见 [`WORK_GUIDE.zh.md`](WORK_GUIDE.zh.md)。
 
 ## 仓库结构
 
@@ -69,13 +69,13 @@ releases/hrv-core-v0.1.0/        已有 HRV provenance bundle
 
 ## 环境要求
 
-[`pyproject.toml`](pyproject.toml) 声明：
+[`pyproject.toml`](../../pyproject.toml) 声明：
 
 - Python `>=3.11,<3.14`；
 - core：NumPy、pandas、SciPy、Matplotlib、PyYAML、WFDB、NeuroKit2；
 - sleep extra：MNE、scikit-learn、YASA；
 - build backend：Hatchling；
-- dependency lock：[`uv.lock`](uv.lock)。
+- dependency lock：[`uv.lock`](../../uv.lock)。
 
 完整 Sleep/YASA 流程建议使用 **Python 3.12**。`pyproject.toml` 对 YASA 设置了 Python `<3.13` 的 environment marker。
 
@@ -199,7 +199,7 @@ uv run physio-signal-lab run-mit-bih-psg-respiratory-pilot \
 - 失败项为 `tests/test_reporting.py::test_build_hrv_core_report_contains_gate_and_limitations`：tracked CSV 存在，但 dynamic report 会重新校验缺失 raw files 并正确返回 gate failure，而 test 硬编码要求 pass；
 - 当前 no-raw 归档验证结果：Fantasia 123 files missing、Sleep-EDF 40 files missing、MIT-BIH PSG 72 files missing。
 
-仓库内 `reports/project/final_state_and_technical_review_response.md` 记录过 `70 passed`、full-data validation 通过及 commit `f971715`。由于上传归档没有 `.git/` 和 raw data，本次无法独立复核这些历史陈述。
+仓库内 `docs/project/final_state_and_technical_review_response.md` 记录过 `70 passed`、full-data validation 通过及 commit `f971715`。由于上传归档没有 `.git/` 和 raw data，本次无法独立复核这些历史陈述。
 
 ### 已知主要缺口
 
@@ -226,8 +226,8 @@ uv run physio-signal-lab run-mit-bih-psg-respiratory-pilot \
 
 ## Citation
 
-Please cite this repository using [`CITATION.cff`](CITATION.cff), and cite the original public datasets and method libraries used in any derived analysis.
+Please cite this repository using [`CITATION.cff`](../../CITATION.cff), and cite the original public datasets and method libraries used in any derived analysis.
 
 ## License
 
-Repository code and documentation are released under the [MIT License](LICENSE). Third-party datasets remain governed by their own PhysioNet terms and citations; raw data are not redistributed in this repository.
+Repository code and documentation are released under the [MIT License](../../LICENSE). Third-party datasets remain governed by their own PhysioNet terms and citations; raw data are not redistributed in this repository.

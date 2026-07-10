@@ -6,7 +6,7 @@ This repository is organized by analysis domain and artifact type. The root is k
 
 - `configs/`: runnable YAML configurations grouped by domain.
 - `data/manifests/`: tracked provenance, checksum, and local-path manifests. Raw waveform data stays out of git under `data/raw/`.
-- `docs/`: durable project documentation and long-range plans.
+- `docs/`: durable project documentation, reviews, translations, and long-range plans.
 - `figures/`: tracked visual outputs grouped by domain.
 - `reports/`: human-readable analysis reports grouped by domain.
 - `results/`: tracked CSV outputs grouped by domain.
@@ -22,13 +22,22 @@ This repository is organized by analysis domain and artifact type. The root is k
 - `reports/hrv/`
 - `reports/sleep_edf/`
 - `reports/mit_bih_psg/`
-- `reports/project/`
 - `results/hrv/`
 - `results/sleep_edf/`
 - `results/mit_bih_psg/`
 - `figures/hrv/`
 - `figures/sleep_edf/`
 - `figures/mit_bih_psg/`
+
+## Documentation Layout
+
+- `docs/project/`: project state, historical reviews, and dataset decisions.
+- `docs/reviews/`: dated repository reviews and audits.
+- `docs/zh/`: archived Chinese-language source documentation.
+- `docs/plans/`: long-range project plans when tracked.
+
+`reports/` is reserved for pipeline-generated analysis reports. Durable project
+documentation must not be added under `reports/`.
 
 ## Naming Rules
 
