@@ -5,7 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 
@@ -28,7 +27,10 @@ def audit(run_dir: Path) -> dict[str, object]:
     verified = 0
     for artifact in manifest["result_artifacts"]:
         path = _artifact_path(run_dir, artifact["path"])
-        if path.stat().st_size != artifact["bytes"] or _sha256(path) != artifact["sha256"]:
+        if (
+            path.stat().st_size != artifact["bytes"]
+            or _sha256(path) != artifact["sha256"]
+        ):
             raise RuntimeError(f"Manifest mismatch: {path}")
         verified += 1
 
@@ -69,9 +71,7 @@ def audit(run_dir: Path) -> dict[str, object]:
     oxygen_deltas: dict[str, dict[str, float | int]] = {}
     for threshold in [3, 4]:
         legacy_column = f"sleep_odi_{threshold}pct_events_per_hour"
-        v2_column = (
-            f"sleep_desaturation_{threshold}pct_events_per_valid_hour_v2_proxy"
-        )
+        v2_column = f"sleep_desaturation_{threshold}pct_events_per_valid_hour_v2_proxy"
         finite = oxygen_comparison[[legacy_column, v2_column]].dropna()
         delta = finite[v2_column] - finite[legacy_column]
         oxygen_deltas[f"{threshold}pct"] = {
@@ -116,7 +116,9 @@ def audit(run_dir: Path) -> dict[str, object]:
         "respiratory_proxy_migration": {
             "records_compared": int(len(respiratory_comparison)),
             "maximum_absolute_numeric_burden_change": float(burden_delta.abs().max()),
-            "proxy_bin_counts": respiratory["proxy_burden_bin"].value_counts().to_dict(),
+            "proxy_bin_counts": respiratory["proxy_burden_bin"]
+            .value_counts()
+            .to_dict(),
             "forbidden_legacy_fields_emitted": forbidden_emitted,
         },
         "whole_record_channel_qc": {
@@ -134,9 +136,9 @@ def audit(run_dir: Path) -> dict[str, object]:
             "valid_fraction_pct_minimum": float(
                 oxygen_available["valid_fraction_pct"].min()
             ),
-            "artifact_review_status_counts": oxygen_review[
-                "oxygen_review_status"
-            ].value_counts().to_dict(),
+            "artifact_review_status_counts": oxygen_review["oxygen_review_status"]
+            .value_counts()
+            .to_dict(),
             "rate_changes": oxygen_deltas,
         },
         "manual_implementation_validation": {

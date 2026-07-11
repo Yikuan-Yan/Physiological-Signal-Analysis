@@ -73,7 +73,7 @@
     },
     {
       "name": "legacy_mit_bih_outputs",
-      "status": "exploratory_proxy",
+      "status": "superseded",
       "path_patterns": ["results/mit_bih_psg/**", "reports/mit_bih_psg/**", "figures/mit_bih_psg/**"],
       "reason_codes": [
         "mit_absolute_epoch_incorrect",
@@ -82,7 +82,18 @@
         "spo2_heuristic_proxy"
       ],
       "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
-      "superseded_by_run_id": null
+      "superseded_by_run_id": "20260711T021634Z-3d5e6a8-b78fdcfe-mit-bih-psg-exploratory-proxy-v2"
+    },
+    {
+      "name": "mit_bih_v2_verified_run",
+      "status": "valid",
+      "path_patterns": [
+        "runs/20260711T021634Z-3d5e6a8-b78fdcfe-mit-bih-psg-exploratory-proxy-v2/**"
+      ],
+      "reason_codes": [],
+      "source_commit": "3d5e6a87e5f2a06dcf3a412d3610e84092ed9aee",
+      "supersedes_group": "legacy_mit_bih_outputs",
+      "comparison_report": "docs/reviews/mit_bih_psg_v2_before_after_2026-07-11.md"
     },
     {
       "name": "legacy_hrv_release",
