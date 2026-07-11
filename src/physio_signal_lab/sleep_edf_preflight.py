@@ -179,7 +179,7 @@ def run_sleep_edf_preflight(
 
     selection_csv = Path(outputs["selection_csv"])
     selection_csv.parent.mkdir(parents=True, exist_ok=True)
-    selection.to_csv(selection_csv, index=False)
+    selection.to_csv(selection_csv, index=False, lineterminator="\n")
 
     manifest_csv = write_sleep_edf_manifest(
         selection,
@@ -196,6 +196,7 @@ def run_sleep_edf_preflight(
     report_md.write_text(
         build_sleep_edf_preflight_report(config, selection, access_date=access_date),
         encoding="utf-8",
+        newline="\n",
     )
     return SleepEdfPreflightOutputs(
         selection_csv=selection_csv,

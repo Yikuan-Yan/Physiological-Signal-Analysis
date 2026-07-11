@@ -363,7 +363,7 @@ def validate_sleep_edf(args: argparse.Namespace) -> int:
     records = _csv_record_override(args.records)
     validation = validate_sleep_edf_manifest(outputs["manifest_csv"], records=records)
     validation_out = _ensure_parent(outputs["validation_csv"])
-    validation.to_csv(validation_out, index=False)
+    validation.to_csv(validation_out, index=False, lineterminator="\n")
     missing = int((~validation["exists"]).sum())
     checksum_mismatches = int((~validation["checksum_ok"]).sum())
     print(f"wrote {validation_out} rows={len(validation)}")

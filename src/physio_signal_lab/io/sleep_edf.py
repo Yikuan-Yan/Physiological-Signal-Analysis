@@ -314,7 +314,7 @@ def update_manifest_checksums(
     out = Path(output_path or manifest_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return out
@@ -334,7 +334,8 @@ def validate_sleep_edf_manifest(
         raise ValueError("No Sleep-EDF manifest rows selected for validation")
     rows: list[dict[str, Any]] = []
     for _, row in manifest.iterrows():
-        local_path = Path(str(row["local_path"]))
+        manifest_local_path = Path(str(row["local_path"]))
+        local_path = manifest_local_path
         if not local_path.is_absolute():
             local_path = (manifest_path.parent / local_path).resolve(strict=False)
         declared = (
@@ -349,7 +350,7 @@ def validate_sleep_edf_manifest(
         rows.append(
             {
                 "record_id": row["record_id"],
-                "local_path": local_path.as_posix(),
+                "local_path": manifest_local_path.as_posix(),
                 "exists": exists,
                 "bytes": local_path.stat().st_size if exists else 0,
                 "expected_sha256": expected_sha,
@@ -426,7 +427,7 @@ def write_sleep_edf_manifest(
                 }
             )
     with out.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
+        writer = csv.DictWriter(f, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return out
