@@ -90,6 +90,7 @@ channel_qc:
   max_flatline_fraction: 0.05
   max_clipped_fraction: 0.01
   min_valid_fraction: 0.95
+  max_longest_dropout_seconds: 60
   batch_windows: 60
 
 oxygen:

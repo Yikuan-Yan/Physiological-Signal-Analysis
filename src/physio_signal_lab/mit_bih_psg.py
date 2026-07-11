@@ -606,6 +606,7 @@ def summarize_channel_quality(
     max_flatline_fraction: float,
     max_clipped_fraction: float,
     min_valid_fraction: float,
+    max_longest_dropout_seconds: float,
 ) -> pd.DataFrame:
     rows: list[dict[str, Any]] = []
     group_columns = [
@@ -648,6 +649,10 @@ def summarize_channel_quality(
                     ].sum()
                 ),
             )
+        longest_dropout_seconds = max(
+            float(group["longest_dropout_seconds"].max()),
+            longest_bad_window_run,
+        )
         reasons: list[str] = []
         if fractions["missing_fraction"] > max_missing_fraction:
             reasons.append("missing_fraction")
@@ -657,15 +662,14 @@ def summarize_channel_quality(
             reasons.append("clipped_fraction")
         if fractions["valid_fraction"] < min_valid_fraction:
             reasons.append("valid_fraction")
+        if longest_dropout_seconds > max_longest_dropout_seconds:
+            reasons.append("longest_dropout_seconds")
         rows.append(
             {
                 **dict(zip(group_columns, keys)),
                 "sample_count": total_samples,
                 **fractions,
-                "longest_dropout_seconds": max(
-                    float(group["longest_dropout_seconds"].max()),
-                    longest_bad_window_run,
-                ),
+                "longest_dropout_seconds": longest_dropout_seconds,
                 "dynamic_range_p05": float(group["dynamic_range_p05"].quantile(0.05)),
                 "dynamic_range_p50": float(group["dynamic_range_p50"].median()),
                 "dynamic_range_p95": float(group["dynamic_range_p95"].quantile(0.95)),
@@ -694,6 +698,7 @@ def channel_quality(
     max_flatline_fraction: float,
     max_clipped_fraction: float,
     min_valid_fraction: float,
+    max_longest_dropout_seconds: float,
     batch_windows: int = 60,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     if window_seconds <= 0 or step_seconds <= 0 or batch_windows <= 0:
@@ -762,6 +767,7 @@ def channel_quality(
         max_flatline_fraction=max_flatline_fraction,
         max_clipped_fraction=max_clipped_fraction,
         min_valid_fraction=min_valid_fraction,
+        max_longest_dropout_seconds=max_longest_dropout_seconds,
     )
     return windows, summary
 
@@ -3121,6 +3127,7 @@ def run_mit_bih_psg_respiratory_pilot(
         max_flatline_fraction=float(qc_config["max_flatline_fraction"]),
         max_clipped_fraction=float(qc_config["max_clipped_fraction"]),
         min_valid_fraction=float(qc_config["min_valid_fraction"]),
+        max_longest_dropout_seconds=float(qc_config["max_longest_dropout_seconds"]),
         batch_windows=int(qc_config.get("batch_windows", 60)),
     )
     oxygen_config = config.get("oxygen", {})

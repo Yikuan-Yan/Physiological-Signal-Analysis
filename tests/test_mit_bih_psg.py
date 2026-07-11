@@ -124,6 +124,7 @@ def test_whole_record_qc_detects_late_dropout_and_clipping():
         max_flatline_fraction=0.05,
         max_clipped_fraction=0.01,
         min_valid_fraction=0.95,
+        max_longest_dropout_seconds=60.0,
     ).iloc[0]
 
     assert windows.iloc[0]["valid_fraction"] > 0.99
@@ -132,6 +133,49 @@ def test_whole_record_qc_detects_late_dropout_and_clipping():
     assert summary["window_count"] == 3
     assert summary["longest_dropout_seconds"] >= 60.0
     assert summary["qc_status"] == "review_required"
+
+
+def test_whole_record_qc_rejects_local_long_dropout_despite_low_global_fraction():
+    rows = []
+    for window_index in range(100):
+        bad = window_index in {50, 51}
+        rows.append(
+            {
+                "record_id": "late_dropout",
+                "channel_index": 0,
+                "channel_name": "Resp",
+                "unit": "l",
+                "sampling_rate_hz": 1.0,
+                "record_duration_hours": 100 / 60,
+                "is_respiration_channel": True,
+                "is_spo2_channel": False,
+                "window_index": window_index,
+                "window_start_seconds": window_index * 60.0,
+                "window_duration_seconds": 60.0,
+                "sample_count": 60,
+                "valid_fraction": 0.0 if bad else 1.0,
+                "missing_fraction": 1.0 if bad else 0.0,
+                "flatline_fraction": 0.0,
+                "clipped_fraction": 0.0,
+                "longest_dropout_seconds": 60.0 if bad else 0.0,
+                "dynamic_range_p05": 0.0,
+                "dynamic_range_p50": 1.0,
+                "dynamic_range_p95": 2.0,
+            }
+        )
+    summary = summarize_channel_quality(
+        pd.DataFrame(rows),
+        max_missing_fraction=0.05,
+        max_flatline_fraction=0.05,
+        max_clipped_fraction=0.05,
+        min_valid_fraction=0.95,
+        max_longest_dropout_seconds=60.0,
+    ).iloc[0]
+
+    assert summary["missing_fraction"] == pytest.approx(0.02)
+    assert summary["longest_dropout_seconds"] == pytest.approx(120.0)
+    assert summary["qc_status"] == "review_required"
+    assert summary["qc_reason"] == "longest_dropout_seconds"
 
 
 def test_mit_bih_checksum_update_ignores_skipped_existing_files(tmp_path):
@@ -251,9 +295,7 @@ def test_respiratory_metrics_count_sleep_events_per_sleep_hour():
     assert row["obstructive_apnea_annotation_tokens_per_sleep_hour_proxy"] == (
         pytest.approx(60.0)
     )
-    assert row["hypopnea_annotation_tokens_per_sleep_hour_proxy"] == pytest.approx(
-        60.0
-    )
+    assert row["hypopnea_annotation_tokens_per_sleep_hour_proxy"] == pytest.approx(60.0)
     assert row["proxy_burden_bin"] == "high_proxy_burden"
     assert "no_event_duration_or_merge" in row["proxy_limitations"]
     assert row["source_ahi_alignment_status"] == "needs_manual_review"
@@ -279,9 +321,7 @@ def test_respiratory_metrics_return_nan_when_no_sleep_epochs():
 
     metrics = respiratory_metrics(epochs, source_reported_ahi={}, epoch_seconds=30.0)
 
-    assert math.isnan(
-        float(metrics.iloc[0]["annotation_event_burden_per_hour_proxy"])
-    )
+    assert math.isnan(float(metrics.iloc[0]["annotation_event_burden_per_hour_proxy"]))
     assert metrics.iloc[0]["proxy_burden_bin"] == "unavailable"
 
 
@@ -323,7 +363,9 @@ def test_source_ahi_alignment_separates_estimated_source_records():
     assert by_record.loc["slp67x", "review_priority"] == "manual_review_high"
     assert by_record.loc["slp67x", "dominant_respiratory_event_type"] == "hypopnea"
     assert by_record.loc["slp41", "review_priority"] == "separate_source_review"
-    assert "do not interpret annotation burden" in by_record.loc["slp41", "review_focus"]
+    assert (
+        "do not interpret annotation burden" in by_record.loc["slp41", "review_focus"]
+    )
 
 
 def test_exploratory_indicators_use_only_proxy_scoped_semantics():
@@ -670,10 +712,13 @@ def test_dataset_readiness_separates_ready_and_manual_review_records():
         readiness.loc["slp66", "exploratory_evidence_tier"]
         == "manual_source_alignment_needed"
     )
-    assert "source_ahi_alignment_needs_manual_review" in readiness.loc[
-        "slp66",
-        "main_limitations",
-    ]
+    assert (
+        "source_ahi_alignment_needs_manual_review"
+        in readiness.loc[
+            "slp66",
+            "main_limitations",
+        ]
+    )
     assert readiness.loc["slp41", "exploratory_evidence_tier"] == "source_context_only"
 
     decision = build_dataset_decision_report(
