@@ -1,0 +1,9 @@
+yasa==0.6.5
+scikit-learn==0.24.2
+numpy==1.23.5
+scipy==1.9.3
+pandas==1.5.3
+mne==1.5.1
+numba==0.58.1
+lightgbm==4.6.0
+joblib==1.2.0

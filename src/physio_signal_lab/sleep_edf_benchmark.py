@@ -265,6 +265,7 @@ def run_sleep_edf_pilot_benchmark(
             temp_predictions = output_dir / f".{path_set.record_id}_yasa_predictions.tmp.csv"
             temp_probabilities = output_dir / f".{path_set.record_id}_yasa_probabilities.tmp.csv"
             worker_result = run_yasa_worker_subprocess(
+                worker_python=config["yasa"]["worker_python"],
                 record_id=path_set.record_id,
                 psg_path=path_set.psg_path,
                 eeg_name=channel_config["eeg_name"],
@@ -274,6 +275,7 @@ def run_sleep_edf_pilot_benchmark(
                 timeout_seconds=timeout_seconds,
                 predictions_out=temp_predictions,
                 probabilities_out=temp_probabilities,
+                model_manifest_path=config["yasa"]["model_manifest"],
             )
             if worker_result.get("status") != "completed":
                 yasa_note = str(worker_result.get("error", "YASA worker failed"))

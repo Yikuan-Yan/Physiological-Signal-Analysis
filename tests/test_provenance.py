@@ -56,19 +56,18 @@ def test_sha256_file_reads_bytes(tmp_path: Path):
     source = tmp_path / "payload.txt"
     source.write_bytes(b"abc")
     assert sha256_file(source) == (
-        "ba7816bf8f01cfea414140de5dae2223"
-        "b00361a396177a9cb410ff61f20015ad"
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     )
 
 
 def test_artifact_registry_classifies_legacy_domains():
     registry = load_artifact_registry("artifact_status.json")
 
-    assert artifact_group_for_path("results/hrv/frequency/a.csv", registry)["status"] == (
-        "superseded"
-    )
+    assert artifact_group_for_path("results/hrv/frequency/a.csv", registry)[
+        "status"
+    ] == ("superseded")
     assert artifact_group_for_path("reports/sleep_edf/a.md", registry)["status"] == (
-        "provisional"
+        "superseded"
     )
     assert artifact_group_for_path("figures/mit_bih_psg/a.png", registry)["status"] == (
         "exploratory_proxy"
@@ -121,9 +120,7 @@ def test_committed_baseline_manifest_has_complete_identity_fields():
 
 
 def test_committed_hrv_topology_audit_manifest_and_results_are_consistent():
-    run_dir = Path(
-        "runs/20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit/"
-    )
+    run_dir = Path("runs/20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit/")
     path = run_dir / "run_manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
 
@@ -143,9 +140,7 @@ def test_committed_hrv_topology_audit_manifest_and_results_are_consistent():
 
 
 def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
-    run_dir = Path(
-        "runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2"
-    )
+    run_dir = Path("runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2")
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
     expected = build_run_id(
         created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
@@ -161,5 +156,24 @@ def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
         recorded = Path(artifact["path"])
         run_index = recorded.parts.index(run_dir.name)
         artifact_path = run_dir / Path(*recorded.parts[run_index + 1 :])
+        assert artifact_path.stat().st_size == artifact["bytes"]
+        assert sha256_file(artifact_path) == artifact["sha256"]
+
+
+def test_committed_sleep_v2_run_manifest_and_results_are_consistent():
+    run_dir = Path("runs/20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2")
+    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    expected = build_run_id(
+        created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
+        code_commit=manifest["code_commit"],
+        config_sha256=manifest["config_source"]["sha256"],
+        dataset_tag=manifest["dataset_tag"],
+    )
+    assert manifest["run_id"] == expected == run_dir.name
+    assert manifest["code_dirty"] is False
+    assert manifest["validation_status"] == "pass"
+    assert len(manifest["result_artifacts"]) == 24
+    for artifact in manifest["result_artifacts"]:
+        artifact_path = run_dir / Path(artifact["path"]).name
         assert artifact_path.stat().st_size == artifact["bytes"]
         assert sha256_file(artifact_path) == artifact["sha256"]

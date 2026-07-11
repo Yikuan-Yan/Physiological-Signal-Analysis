@@ -41,7 +41,7 @@ def build_sleep_edf_preflight_report(
     excluded = config["sleep_stages"]["excluded_labels"]
     pilot = selection[selection["role"] == "pilot"]
     benchmark = selection[selection["role"] == "benchmark"]
-    subject_list = ", ".join(str(subject) for subject in selection["subject_id"].tolist())
+    participant_list = ", ".join(selection["participant_id"].astype(str).tolist())
     rows = [
         {
             "R&K label": label,
@@ -86,21 +86,30 @@ def build_sleep_edf_preflight_report(
         "",
         f"- Selection rule: {config['selection']['rule']}.",
         f"- Participants: {len(selection)} total; {len(pilot)} pilot and {len(benchmark)} benchmark-only.",
-        f"- Subject IDs: {subject_list}.",
+        f"- Participant IDs: {participant_list}.",
         "- Recording per participant: first available paired PSG/Hypnogram night.",
         "",
         _markdown_table(
             selection[
                 [
                     "subject_id",
-                    "night",
+                    "participant_id",
+                    "night_id",
                     "role",
                     "recording_id",
                     "psg_filename",
                     "hypnogram_filename",
                 ]
             ].to_dict("records"),
-            ["subject_id", "night", "role", "recording_id", "psg_filename", "hypnogram_filename"],
+            [
+                "subject_id",
+                "participant_id",
+                "night_id",
+                "role",
+                "recording_id",
+                "psg_filename",
+                "hypnogram_filename",
+            ],
         ),
         "",
         "## Label Mapping",

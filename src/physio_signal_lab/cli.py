@@ -48,6 +48,7 @@ from physio_signal_lab.reporting import write_hrv_core_report
 from physio_signal_lab.mit_bih_psg import run_mit_bih_psg_respiratory_pilot
 from physio_signal_lab.sleep_edf_benchmark import run_sleep_edf_pilot_benchmark
 from physio_signal_lab.sleep_edf_preflight import run_sleep_edf_preflight
+from physio_signal_lab.sleep_edf_core import run_sleep_edf_core
 from physio_signal_lab.sleep_quality import run_sleep_edf_clinical_education
 from physio_signal_lab.yasa_profile import run_yasa_profile
 
@@ -388,6 +389,19 @@ def sleep_edf_pilot_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def sleep_edf_core(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    records = _csv_record_override(args.records)
+    run_dir = run_sleep_edf_core(
+        config,
+        config_path=args.config,
+        run_root=args.run_root,
+        records=records,
+    )
+    print(f"completed run_id={run_dir.name} path={run_dir}")
+    return 0
+
+
 def profile_yasa_runtime(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     records = _csv_record_override(args.records)
@@ -718,6 +732,12 @@ def build_parser() -> argparse.ArgumentParser:
     sleep_edf_benchmark_parser.add_argument("--output-prefix", default="pilot")
     sleep_edf_benchmark_parser.add_argument("--include-yasa", action="store_true")
     sleep_edf_benchmark_parser.set_defaults(func=sleep_edf_pilot_benchmark)
+
+    sleep_edf_core_parser = subparsers.add_parser("run-sleep-edf-core")
+    sleep_edf_core_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    sleep_edf_core_parser.add_argument("--records", default=None)
+    sleep_edf_core_parser.add_argument("--run-root", default="runs")
+    sleep_edf_core_parser.set_defaults(func=sleep_edf_core)
 
     yasa_profile_parser = subparsers.add_parser("profile-yasa-runtime")
     yasa_profile_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")

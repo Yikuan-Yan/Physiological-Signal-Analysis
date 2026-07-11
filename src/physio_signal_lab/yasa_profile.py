@@ -28,6 +28,7 @@ class YasaProfileOutputs:
 
 def _worker_command(
     *,
+    worker_python: str | Path,
     record_id: str,
     psg_path: Path,
     eeg_name: str,
@@ -36,9 +37,12 @@ def _worker_command(
     crop_seconds: float | None,
     predictions_out: Path | None = None,
     probabilities_out: Path | None = None,
+    model_manifest_path: str | Path = "environments/yasa_worker/model_manifest.json",
+    run_id: str = "unversioned",
+    window_mode: str = "full_record",
 ) -> list[str]:
     command = [
-        sys.executable,
+        str(worker_python),
         "-m",
         "physio_signal_lab.yasa_profile_worker",
         "--record-id",
@@ -47,6 +51,12 @@ def _worker_command(
         str(psg_path),
         "--eeg-name",
         eeg_name,
+        "--model-manifest",
+        str(model_manifest_path),
+        "--run-id",
+        run_id,
+        "--window-mode",
+        window_mode,
     ]
     if eog_name:
         command.extend(["--eog-name", eog_name])
@@ -71,6 +81,7 @@ def _process_text(value: str | bytes | None) -> str:
 
 def run_yasa_worker_subprocess(
     *,
+    worker_python: str | Path = sys.executable,
     record_id: str,
     psg_path: Path,
     eeg_name: str,
@@ -80,8 +91,12 @@ def run_yasa_worker_subprocess(
     timeout_seconds: float,
     predictions_out: Path | None = None,
     probabilities_out: Path | None = None,
+    model_manifest_path: str | Path = "environments/yasa_worker/model_manifest.json",
+    run_id: str = "unversioned",
+    window_mode: str = "full_record",
 ) -> dict[str, Any]:
     command = _worker_command(
+        worker_python=worker_python,
         record_id=record_id,
         psg_path=psg_path,
         eeg_name=eeg_name,
@@ -90,11 +105,19 @@ def run_yasa_worker_subprocess(
         crop_seconds=crop_seconds,
         predictions_out=predictions_out,
         probabilities_out=probabilities_out,
+        model_manifest_path=model_manifest_path,
+        run_id=run_id,
+        window_mode=window_mode,
     )
     env = os.environ.copy()
     env.setdefault("OMP_NUM_THREADS", "1")
     env.setdefault("MKL_NUM_THREADS", "1")
     env.setdefault("NUMEXPR_NUM_THREADS", "1")
+    source_root = Path(__file__).resolve().parents[2] / "src"
+    existing_pythonpath = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(source_root) + (
+        os.pathsep + existing_pythonpath if existing_pythonpath else ""
+    )
     started = time.perf_counter()
     try:
         completed = subprocess.run(
@@ -219,6 +242,7 @@ def run_yasa_profile(
     channel_config = config["channels"]["staging"]
     rows = [
         run_yasa_worker_subprocess(
+            worker_python=config["yasa"]["worker_python"],
             record_id=path_set.record_id,
             psg_path=path_set.psg_path,
             eeg_name=channel_config["eeg_name"],
@@ -226,6 +250,7 @@ def run_yasa_profile(
             emg_name=channel_config.get("emg_name"),
             crop_seconds=crop_seconds,
             timeout_seconds=timeout_seconds,
+            model_manifest_path=config["yasa"]["model_manifest"],
         )
         for path_set in paths
     ]
