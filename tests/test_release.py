@@ -17,15 +17,21 @@ def _write(path: Path, text: str = "x\n") -> Path:
 
 def test_build_release_bundle_copies_core_files_and_excludes_raw_data(tmp_path):
     config_path = _write(tmp_path / "configs" / "hrv" / "core.yaml", "dataset: {}\n")
-    manifest_path = _write(tmp_path / "data/manifests/fantasia.csv", "local_path\nraw.dat\n")
-    report_path = _write(tmp_path / "reports" / "hrv" / "core_report.md", "# HRV Core Report\n")
+    manifest_path = _write(
+        tmp_path / "data/manifests/fantasia.csv", "local_path\nraw.dat\n"
+    )
+    report_path = _write(
+        tmp_path / "reports" / "hrv" / "core_report.md", "# HRV Core Report\n"
+    )
 
     outputs = {
         "hrv_core_report_md": str(report_path),
         "failure_plot_dir": str(tmp_path / "figures" / "hrv" / "peak_failures"),
     }
     for key in CORE_RESULT_OUTPUT_KEYS:
-        outputs[key] = str(_write(tmp_path / "results" / f"{key}.csv", "metric,value\nx,1\n"))
+        outputs[key] = str(
+            _write(tmp_path / "results" / f"{key}.csv", "metric,value\nx,1\n")
+        )
 
     config = {
         "dataset": {
@@ -49,13 +55,22 @@ def test_build_release_bundle_copies_core_files_and_excludes_raw_data(tmp_path):
     assert (release_dir / "environment.txt").exists()
     assert (release_dir / "artifact_checksums.csv").exists()
 
-    manifest = json.loads((release_dir / "release_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (release_dir / "release_manifest.json").read_text(encoding="utf-8")
+    )
     assert manifest["release_name"] == "hrv-core-test"
     assert "Raw waveform files" in manifest["raw_data_policy"]
 
-    with (release_dir / "artifact_checksums.csv").open(encoding="utf-8", newline="") as f:
+    with (release_dir / "artifact_checksums.csv").open(
+        encoding="utf-8", newline=""
+    ) as f:
         rows = list(csv.DictReader(f))
-    assert {row["role"] for row in rows} >= {"config", "manifest", "report", "environment"}
+    assert {row["role"] for row in rows} >= {
+        "config",
+        "manifest",
+        "report",
+        "environment",
+    }
     bundled_paths = {row["bundled_path"] for row in rows if row["bundled_path"]}
     assert bundled_paths >= {
         "config/core.yaml",

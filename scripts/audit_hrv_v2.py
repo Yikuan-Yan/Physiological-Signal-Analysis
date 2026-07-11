@@ -62,9 +62,7 @@ def _frequency(
 def audit(config_path: Path, run_dir: Path) -> dict[str, object]:
     config = load_config(config_path)
     intervals = pd.read_csv("results/hrv/rr_nn/reference_intervals.csv")
-    legacy_frequency = pd.read_csv(
-        "results/hrv/frequency/frequency_window_metrics.csv"
-    )
+    legacy_frequency = pd.read_csv("results/hrv/frequency/frequency_window_metrics.csv")
     v2_frequency = pd.read_csv(run_dir / "frequency/frequency_window_metrics.csv")
     legacy_records = pd.read_csv("results/hrv/frequency/hrv_record_summary.csv")
     v2_records = pd.read_csv(run_dir / "frequency/hrv_record_summary.csv")
@@ -94,17 +92,12 @@ def audit(config_path: Path, run_dir: Path) -> dict[str, object]:
         selected = max(
             segments,
             key=lambda segment: (
-                float(
-                    segment["end_time_s"].iloc[-1]
-                    - segment["start_time_s"].iloc[0]
-                ),
+                float(segment["end_time_s"].iloc[-1] - segment["start_time_s"].iloc[0]),
                 len(segment),
                 -float(segment["start_time_s"].iloc[0]),
             ),
         )
-        compacted = window[window["is_nn"]].sort_values(
-            "interval_index", kind="stable"
-        )
+        compacted = window[window["is_nn"]].sort_values("interval_index", kind="stable")
         compacted_64 = _frequency(compacted, config=config, nperseg_seconds=64.0)
         selected_64 = _frequency(selected, config=config, nperseg_seconds=64.0)
         for name in FREQUENCY_METRICS:
@@ -121,18 +114,13 @@ def audit(config_path: Path, run_dir: Path) -> dict[str, object]:
         v2_records, on="record_id", suffixes=("_legacy", "_v2")
     )
     for metric in [f"median_{name}" for name in FREQUENCY_METRICS]:
-        delta = (
-            merged_records[f"{metric}_v2"]
-            - merged_records[f"{metric}_legacy"]
-        )
+        delta = merged_records[f"{metric}_v2"] - merged_records[f"{metric}_legacy"]
         record_changes[metric] = _delta_summary(delta.tolist())
 
     threshold_sensitivity = []
     for duration_s in [180.0, 210.0, 240.0, 270.0]:
         for minimum_intervals in [120, 150, 180]:
-            eligible = (
-                v2_frequency["selected_segment_duration_s"] >= duration_s
-            ) & (
+            eligible = (v2_frequency["selected_segment_duration_s"] >= duration_s) & (
                 v2_frequency["selected_segment_intervals"] >= minimum_intervals
             )
             threshold_sensitivity.append(
@@ -179,9 +167,9 @@ def audit(config_path: Path, run_dir: Path) -> dict[str, object]:
         ),
         "v2_records_with_valid": len(v2_valid_records),
         "records_losing_all_valid_windows": sorted(all_records - v2_valid_records),
-        "invalid_reason_counts": v2_frequency.loc[
-            ~v2_valid, "frequency_invalid_reason"
-        ].value_counts().to_dict(),
+        "invalid_reason_counts": v2_frequency.loc[~v2_valid, "frequency_invalid_reason"]
+        .value_counts()
+        .to_dict(),
         "gap_burden": {
             "windows_with_multiple_segments": int(
                 (v2_frequency["contiguous_segment_count"] > 1).sum()
@@ -189,9 +177,7 @@ def audit(config_path: Path, run_dir: Path) -> dict[str, object]:
             "median_segment_count": float(
                 v2_frequency["contiguous_segment_count"].median()
             ),
-            "max_segment_count": int(
-                v2_frequency["contiguous_segment_count"].max()
-            ),
+            "max_segment_count": int(v2_frequency["contiguous_segment_count"].max()),
             "max_excluded_duration_proxy_s": float(
                 v2_frequency["excluded_duration_proxy_s"].max()
             ),

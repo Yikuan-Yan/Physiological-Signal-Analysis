@@ -52,11 +52,15 @@ def _nan_frequency_hrv(n_intervals: int, duration_seconds: float) -> FrequencyHr
     )
 
 
-def band_power(frequency_hz: np.ndarray, power: np.ndarray, band: tuple[float, float]) -> float:
+def band_power(
+    frequency_hz: np.ndarray, power: np.ndarray, band: tuple[float, float]
+) -> float:
     frequency = np.asarray(frequency_hz, dtype=np.float64)
     values = np.asarray(power, dtype=np.float64)
     if frequency.ndim != 1 or values.ndim != 1 or frequency.shape != values.shape:
-        raise ValueError("frequency_hz and power must be matching one-dimensional arrays")
+        raise ValueError(
+            "frequency_hz and power must be matching one-dimensional arrays"
+        )
     if not np.isfinite(frequency).all() or not np.isfinite(values).all():
         raise ValueError("frequency_hz and power must be finite")
     if frequency.size > 1 and np.any(np.diff(frequency) <= 0):
@@ -73,7 +77,11 @@ def band_power(frequency_hz: np.ndarray, power: np.ndarray, band: tuple[float, f
 
 
 def _ratio(numerator: float, denominator: float) -> float:
-    return numerator / denominator if np.isfinite(denominator) and denominator > 0 else np.nan
+    return (
+        numerator / denominator
+        if np.isfinite(denominator) and denominator > 0
+        else np.nan
+    )
 
 
 def frequency_resolution_sufficient(
@@ -107,11 +115,7 @@ def frequency_resolution_sufficient(
         or np.any(np.diff(lomb_grid) <= 0)
     ):
         return False
-    if any(
-        not np.isfinite(bound)
-        for band in (lf_band, hf_band)
-        for bound in band
-    ):
+    if any(not np.isfinite(bound) for band in (lf_band, hf_band) for bound in band):
         return False
 
     def has_band_points(grid: np.ndarray, band: tuple[float, float]) -> bool:
@@ -173,7 +177,9 @@ def lomb_band_powers(
     t, y = _validated_series(time_s, interval_ms)
     grid = np.asarray(frequency_grid_hz, dtype=np.float64)
     if grid.ndim != 1 or grid.size < 3:
-        raise ValueError("frequency_grid_hz must be one-dimensional with at least 3 points")
+        raise ValueError(
+            "frequency_grid_hz must be one-dimensional with at least 3 points"
+        )
     if not np.isfinite(grid).all() or np.any(grid <= 0) or np.any(np.diff(grid) <= 0):
         raise ValueError("frequency_grid_hz must be finite, positive, and increasing")
     if t.size < 3:

@@ -214,6 +214,7 @@ def run_mit_bih_psg_core(
     manifest["config_resolved_sha256"] = canonical_json_sha256(json_ready_config)
     manifest["result_artifacts"] = [
         {
+            "schema_version": "1.0",
             "path": (final_dir / path.relative_to(pending)).resolve().as_posix(),
             "sha256": sha256_file(path),
             "bytes": path.stat().st_size,

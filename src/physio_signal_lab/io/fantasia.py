@@ -76,7 +76,9 @@ def _channel_index(sig_name: list[str], channel_name: str) -> int:
     try:
         return sig_name.index(channel_name)
     except ValueError as exc:
-        raise ValueError(f"Missing channel {channel_name!r}; channels={sig_name}") from exc
+        raise ValueError(
+            f"Missing channel {channel_name!r}; channels={sig_name}"
+        ) from exc
 
 
 def interpolate_nonfinite(signal: np.ndarray) -> tuple[np.ndarray, int]:

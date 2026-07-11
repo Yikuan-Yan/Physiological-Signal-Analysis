@@ -72,7 +72,9 @@ def _from_beats(
     if reference_beats.ndim != 1 or reference_beats.size < 2:
         raise ValueError("reference_beat_times_ms must contain at least two timestamps")
     if not np.isfinite(reference_beats).all() or np.any(np.diff(reference_beats) <= 0):
-        raise ValueError("reference_beat_times_ms must be finite and strictly increasing")
+        raise ValueError(
+            "reference_beat_times_ms must be finite and strictly increasing"
+        )
     return CorruptedIntervals(
         intervals_ms=intervals,
         invalid_mask=mask,
@@ -134,7 +136,9 @@ def inject_missed_beat(
         for index in rng.choice(np.arange(1, intervals.size), size=count, replace=False)
     )
     kept_original_indices = [
-        index for index in range(reference_beats.size) if index not in selected_boundaries
+        index
+        for index in range(reference_beats.size)
+        if index not in selected_boundaries
     ]
     corrupted_beats = reference_beats[kept_original_indices]
     invalid = []
@@ -361,7 +365,9 @@ def artifact_experiment(
         for artifact_type in artifact_types:
             for rate in rates:
                 for repeat in range(repeats):
-                    scenario_seed = stable_seed(seed, record_id, artifact_type, rate, repeat)
+                    scenario_seed = stable_seed(
+                        seed, record_id, artifact_type, rate, repeat
+                    )
                     rng = np.random.default_rng(scenario_seed)
                     corrupted = inject_artifact(
                         nn,

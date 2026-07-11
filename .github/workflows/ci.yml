@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "remediation/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: core-py${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --frozen --extra dev
+      - run: uv run python -m compileall -q src
+      - run: uv run physio-signal-lab --help
+      - run: >-
+          uv run pytest -q
+          tests/scientific_invariants
+          tests/test_hrv_time.py
+          tests/test_hrv_frequency.py
+          tests/test_rr_nn.py
+          tests/test_cli.py
+
+  sleep-main:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev --extra sleep
+      - run: >-
+          uv run pytest -q
+          tests/test_sleep_edf.py
+          tests/test_uncertainty.py
+          tests/test_config.py
+
+  yasa-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev
+      - run: uv run python scripts/validate_yasa_worker_evidence.py
+      - run: uv run pytest -q tests/test_yasa_worker_evidence.py
+
+  lint-type:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.11"
+      - run: uv sync --frozen --extra dev
+      - run: uv run ruff check src tests scripts
+      - run: uv run ruff format --check src tests scripts
+      - run: >-
+          uv run mypy --follow-imports=skip
+          src/physio_signal_lab/config.py
+          src/physio_signal_lab/manifest.py
+          src/physio_signal_lab/release_v2.py
+
+  integration-mini:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev --extra sleep
+      - run: >-
+          uv run pytest -q
+          tests/test_artifacts.py
+          tests/test_peak_matching.py
+          tests/test_sleep_edf.py
+          tests/test_mit_bih_psg.py
+          tests/test_release_v2.py
+
+  artifact-freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev
+      - run: uv run pytest -q tests/test_provenance.py tests/test_reporting.py
+
+  release-linux:
+    needs: [core, sleep-main, yasa-worker, lint-type, integration-mini, artifact-freshness]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev
+      - run: uv run physio-signal-lab freeze-release --config configs/release/candidate.yaml
+      - run: uv run python -c "from physio_signal_lab.release_v2 import verify_release_archive; print(verify_release_archive('releases/physio-signal-lab-0.2.0-rc1.zip'))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: |
+            releases/physio-signal-lab-0.2.0-rc1.zip
+            releases/physio-signal-lab-0.2.0-rc1.zip.sha256
+          if-no-files-found: error
+
+  release-windows:
+    needs: release-linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-candidate
+          path: releases/ci-candidate
+      - shell: pwsh
+        run: uv run python -c "from physio_signal_lab.release_v2 import verify_release_archive; print(verify_release_archive('releases/ci-candidate/physio-signal-lab-0.2.0-rc1.zip'))"

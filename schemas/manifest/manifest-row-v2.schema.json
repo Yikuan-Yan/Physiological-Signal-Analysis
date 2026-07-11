@@ -1,0 +1,39 @@
+{
+  "$id": "https://physio-signal-lab.local/schemas/manifest/manifest-row-v2.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "access_date": {"format": "date", "type": "string"},
+    "dataset": {"minLength": 1, "type": "string"},
+    "declared_sha256": {"pattern": "^$|^[0-9a-f]{64}$", "type": "string"},
+    "declared_sha256_origin": {"type": "string"},
+    "doi": {"type": "string"},
+    "exclusion_reason": {"type": "string"},
+    "included": {"enum": ["true", "false"]},
+    "license": {"minLength": 1, "type": "string"},
+    "local_path": {"minLength": 1, "type": "string"},
+    "observed_sha256": {"pattern": "^$|^[0-9a-f]{64}$", "type": "string"},
+    "record_id": {"minLength": 1, "type": "string"},
+    "schema_version": {"const": "2.0"},
+    "source_url": {"format": "uri", "type": "string"},
+    "version": {"minLength": 1, "type": "string"}
+  },
+  "required": [
+    "schema_version",
+    "dataset",
+    "version",
+    "doi",
+    "license",
+    "access_date",
+    "source_url",
+    "record_id",
+    "local_path",
+    "declared_sha256",
+    "declared_sha256_origin",
+    "observed_sha256",
+    "included",
+    "exclusion_reason"
+  ],
+  "title": "Physio Signal Lab manifest row v2",
+  "type": "object"
+}

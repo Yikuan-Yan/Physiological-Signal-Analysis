@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import csv
 
 import pandas as pd
 
@@ -155,24 +156,34 @@ def run_sleep_edf_preflight(
     dataset = config["dataset"]
     outputs = config["outputs"]
     access_date = datetime.now(timezone.utc).date().isoformat()
+    manifest_output = Path(outputs["manifest_csv"])
+    if manifest_output.exists():
+        with manifest_output.open("r", encoding="utf-8", newline="") as handle:
+            existing = next(csv.DictReader(handle), None)
+        if existing and existing.get("access_date"):
+            access_date = str(existing["access_date"])
     if filenames is None:
         filenames = fetch_edf_filenames(dataset["cassette_index_url"])
 
     selection = build_sleep_cassette_selection(
         filenames,
-        benchmark_subjects=[int(subject) for subject in config["selection"]["benchmark_subjects"]],
-        pilot_subjects=[int(subject) for subject in config["selection"]["pilot_subjects"]],
+        benchmark_subjects=[
+            int(subject) for subject in config["selection"]["benchmark_subjects"]
+        ],
+        pilot_subjects=[
+            int(subject) for subject in config["selection"]["pilot_subjects"]
+        ],
         source_base_url=dataset["source_base_url"],
         raw_dir=dataset["raw_dir"],
     )
 
     selection_csv = Path(outputs["selection_csv"])
     selection_csv.parent.mkdir(parents=True, exist_ok=True)
-    selection.to_csv(selection_csv, index=False)
+    selection.to_csv(selection_csv, index=False, lineterminator="\n")
 
     manifest_csv = write_sleep_edf_manifest(
         selection,
-        output_path=outputs["manifest_csv"],
+        output_path=manifest_output,
         dataset=dataset["name"],
         version=dataset["version"],
         doi=dataset["doi"],
@@ -185,6 +196,7 @@ def run_sleep_edf_preflight(
     report_md.write_text(
         build_sleep_edf_preflight_report(config, selection, access_date=access_date),
         encoding="utf-8",
+        newline="\n",
     )
     return SleepEdfPreflightOutputs(
         selection_csv=selection_csv,

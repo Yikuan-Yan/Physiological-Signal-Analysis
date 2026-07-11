@@ -50,7 +50,10 @@ def _blob(repository_root: Path, commit: str, path: str) -> bytes:
 
 def _is_forbidden(path: str) -> bool:
     normalized = PurePosixPath(path).as_posix().lstrip("./")
-    return any(normalized == prefix.rstrip("/") or normalized.startswith(prefix) for prefix in FORBIDDEN_PREFIXES)
+    return any(
+        normalized == prefix.rstrip("/") or normalized.startswith(prefix)
+        for prefix in FORBIDDEN_PREFIXES
+    )
 
 
 def _zip_info(path: str) -> ZipInfo:
@@ -89,7 +92,11 @@ def build_no_raw_data_archive(
     resolved_commit = str(
         _git(root, ["rev-parse", f"{commit}^{{commit}}"], text=True)
     ).strip()
-    included_paths = [path for path in _tracked_paths(root, resolved_commit) if not _is_forbidden(path)]
+    included_paths = [
+        path
+        for path in _tracked_paths(root, resolved_commit)
+        if not _is_forbidden(path)
+    ]
     _required_contract(included_paths)
     archive_prefix = prefix or f"physio-signal-lab-{resolved_commit[:7]}"
     archive_prefix = archive_prefix.strip("/")
@@ -101,7 +108,9 @@ def build_no_raw_data_archive(
     for path in included_paths:
         payload = _blob(root, resolved_commit, path)
         payloads.append((path, payload))
-        records.append({"path": path, "sha256": sha256(payload).hexdigest(), "bytes": len(payload)})
+        records.append(
+            {"path": path, "sha256": sha256(payload).hexdigest(), "bytes": len(payload)}
+        )
 
     manifest = {
         "schema_version": PACKAGE_SCHEMA_VERSION,
@@ -114,14 +123,16 @@ def build_no_raw_data_archive(
     manifest_bytes = (
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     ).encode("utf-8")
-    checksums = "".join(f"{record['sha256']}  {record['path']}\n" for record in records).encode(
-        "utf-8"
-    )
+    checksums = "".join(
+        f"{record['sha256']}  {record['path']}\n" for record in records
+    ).encode("utf-8")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{destination.name}.{os.getpid()}.tmp")
     try:
-        with ZipFile(temporary, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+        with ZipFile(
+            temporary, "w", compression=ZIP_DEFLATED, compresslevel=9
+        ) as archive:
             for path, payload in payloads:
                 archive.writestr(_zip_info(f"{archive_prefix}/{path}"), payload)
             archive.writestr(
@@ -144,7 +155,9 @@ def verify_no_raw_data_archive(path: str | Path) -> dict[str, Any]:
     source = Path(path)
     with ZipFile(source, "r") as archive:
         names = archive.namelist()
-        manifest_names = [name for name in names if name.endswith("/PACKAGE_MANIFEST.json")]
+        manifest_names = [
+            name for name in names if name.endswith("/PACKAGE_MANIFEST.json")
+        ]
         if len(manifest_names) != 1:
             raise ValueError("Archive must contain exactly one PACKAGE_MANIFEST.json")
         manifest = json.loads(archive.read(manifest_names[0]).decode("utf-8"))
@@ -153,7 +166,9 @@ def verify_no_raw_data_archive(path: str | Path) -> dict[str, Any]:
         for record in manifest["files"]:
             relative = str(record["path"])
             if _is_forbidden(relative):
-                raise ValueError(f"Forbidden path is present in archive manifest: {relative}")
+                raise ValueError(
+                    f"Forbidden path is present in archive manifest: {relative}"
+                )
             payload = archive.read(f"{prefix}/{relative}")
             if len(payload) != int(record["bytes"]):
                 raise ValueError(f"Archive byte count mismatch: {relative}")
@@ -164,7 +179,9 @@ def verify_no_raw_data_archive(path: str | Path) -> dict[str, Any]:
         forbidden_entries = [
             name
             for name in names
-            if _is_forbidden(name[len(prefix) + 1 :] if name.startswith(f"{prefix}/") else name)
+            if _is_forbidden(
+                name[len(prefix) + 1 :] if name.startswith(f"{prefix}/") else name
+            )
         ]
         if forbidden_entries:
             raise ValueError(f"Forbidden archive entries: {forbidden_entries}")

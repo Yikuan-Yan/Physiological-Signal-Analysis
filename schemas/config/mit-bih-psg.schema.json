@@ -1,0 +1,602 @@
+{
+  "$id": "https://physio-signal-lab.local/schemas/config/mit-bih-psg-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "annotations": {
+      "additionalProperties": false,
+      "properties": {
+        "epoch_seconds": {
+          "type": "integer"
+        },
+        "excluded_stage_tokens": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "grid_tolerance_seconds": {
+          "type": "number"
+        },
+        "sleep_stage_mapping": {
+          "additionalProperties": false,
+          "properties": {
+            "1": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "2": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "3": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "4": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "R": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "W": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "W",
+            "1",
+            "2",
+            "3",
+            "4",
+            "R"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "epoch_seconds",
+        "grid_tolerance_seconds",
+        "sleep_stage_mapping",
+        "excluded_stage_tokens"
+      ],
+      "type": "object"
+    },
+    "channel_qc": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_windows": {
+          "type": "integer"
+        },
+        "clipping_min_seconds": {
+          "type": "integer"
+        },
+        "flatline_min_seconds": {
+          "type": "integer"
+        },
+        "flatline_tolerance": {
+          "type": "number"
+        },
+        "max_clipped_fraction": {
+          "type": "number"
+        },
+        "max_flatline_fraction": {
+          "type": "number"
+        },
+        "max_longest_dropout_seconds": {
+          "type": "integer"
+        },
+        "max_missing_fraction": {
+          "type": "number"
+        },
+        "min_valid_fraction": {
+          "type": "number"
+        },
+        "step_seconds": {
+          "type": "integer"
+        },
+        "window_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "window_seconds",
+        "step_seconds",
+        "flatline_tolerance",
+        "flatline_min_seconds",
+        "clipping_min_seconds",
+        "max_missing_fraction",
+        "max_flatline_fraction",
+        "max_clipped_fraction",
+        "min_valid_fraction",
+        "max_longest_dropout_seconds",
+        "batch_windows"
+      ],
+      "type": "object"
+    },
+    "dataset": {
+      "additionalProperties": false,
+      "properties": {
+        "access_date": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "doi": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "license": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manifest": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "raw_dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_base_url": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "doi",
+        "license",
+        "source_base_url",
+        "raw_dir",
+        "manifest",
+        "access_date"
+      ],
+      "type": "object"
+    },
+    "event_review": {
+      "additionalProperties": false,
+      "properties": {
+        "max_events_per_record": {
+          "type": "integer"
+        },
+        "plot_events_per_record": {
+          "type": "integer"
+        },
+        "post_seconds": {
+          "type": "integer"
+        },
+        "pre_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pre_seconds",
+        "post_seconds",
+        "max_events_per_record",
+        "plot_events_per_record"
+      ],
+      "type": "object"
+    },
+    "manual_validation_subset": {
+      "additionalProperties": false,
+      "properties": {
+        "post_seconds": {
+          "type": "integer"
+        },
+        "pre_seconds": {
+          "type": "integer"
+        },
+        "windows": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "absolute_epoch_index": {
+                "type": "integer"
+              },
+              "record_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "review_decision": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "reviewer_notes": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "stratum": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "record_id",
+              "absolute_epoch_index",
+              "stratum",
+              "review_decision",
+              "reviewer_notes"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "pre_seconds",
+        "post_seconds",
+        "windows"
+      ],
+      "type": "object"
+    },
+    "outputs": {
+      "additionalProperties": false,
+      "properties": {
+        "annotation_epochs_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "channel_quality_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "channel_quality_windows_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "dataset_decision_md": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "dataset_readiness_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "download_summary_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "event_plot_dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "event_windows_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "exploratory_indicators_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "figure_name_mapping_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manifest_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manual_validation_index_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manual_validation_samples_parquet": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "oxygen_artifact_review_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "oxygen_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "report_md": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "respiratory_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_alignment_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "validation_csv": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest_csv",
+        "download_summary_csv",
+        "validation_csv",
+        "annotation_epochs_csv",
+        "respiratory_metrics_csv",
+        "source_alignment_csv",
+        "oxygen_metrics_csv",
+        "oxygen_artifact_review_csv",
+        "dataset_readiness_csv",
+        "event_windows_csv",
+        "figure_name_mapping_csv",
+        "manual_validation_index_csv",
+        "manual_validation_samples_parquet",
+        "event_plot_dir",
+        "channel_quality_csv",
+        "channel_quality_windows_csv",
+        "exploratory_indicators_csv",
+        "report_md",
+        "dataset_decision_md"
+      ],
+      "type": "object"
+    },
+    "oxygen": {
+      "additionalProperties": false,
+      "properties": {
+        "clipping_min_seconds": {
+          "type": "integer"
+        },
+        "desaturation_baseline_window_seconds": {
+          "type": "integer"
+        },
+        "desaturation_drop_pct": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "flatline_min_seconds": {
+          "type": "integer"
+        },
+        "flatline_tolerance_pct": {
+          "type": "number"
+        },
+        "low_spo2_thresholds_pct": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "merge_gap_seconds": {
+          "type": "integer"
+        },
+        "min_desaturation_seconds": {
+          "type": "integer"
+        },
+        "plausible_max_pct": {
+          "type": "integer"
+        },
+        "plausible_min_pct": {
+          "type": "integer"
+        },
+        "recovery_pct": {
+          "type": "integer"
+        },
+        "recovery_window_seconds": {
+          "type": "integer"
+        },
+        "refractory_seconds": {
+          "type": "integer"
+        },
+        "rule_version": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sensitivity_min_durations_seconds": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "rule_version",
+        "plausible_min_pct",
+        "plausible_max_pct",
+        "flatline_tolerance_pct",
+        "flatline_min_seconds",
+        "clipping_min_seconds",
+        "desaturation_drop_pct",
+        "min_desaturation_seconds",
+        "sensitivity_min_durations_seconds",
+        "desaturation_baseline_window_seconds",
+        "recovery_pct",
+        "recovery_window_seconds",
+        "refractory_seconds",
+        "merge_gap_seconds",
+        "low_spo2_thresholds_pct"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "minLength": 1,
+      "type": "string"
+    },
+    "selection": {
+      "additionalProperties": false,
+      "properties": {
+        "default_records": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "files": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "oxygen_records": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "pilot_records": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "source_ahi_notes": {
+          "additionalProperties": false,
+          "properties": {
+            "slp41": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "slp45": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "slp41",
+            "slp45"
+          ],
+          "type": "object"
+        },
+        "source_reported_ahi": {
+          "additionalProperties": false,
+          "properties": {
+            "slp01a": {
+              "type": "number"
+            },
+            "slp01b": {
+              "type": "number"
+            },
+            "slp02a": {
+              "type": "number"
+            },
+            "slp02b": {
+              "type": "number"
+            },
+            "slp03": {
+              "type": "number"
+            },
+            "slp04": {
+              "type": "number"
+            },
+            "slp14": {
+              "type": "number"
+            },
+            "slp16": {
+              "type": "number"
+            },
+            "slp32": {
+              "type": "number"
+            },
+            "slp37": {
+              "type": "number"
+            },
+            "slp41": {
+              "type": "number"
+            },
+            "slp45": {
+              "type": "number"
+            },
+            "slp48": {
+              "type": "number"
+            },
+            "slp59": {
+              "type": "number"
+            },
+            "slp60": {
+              "type": "number"
+            },
+            "slp61": {
+              "type": "number"
+            },
+            "slp66": {
+              "type": "number"
+            },
+            "slp67x": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "slp01a",
+            "slp01b",
+            "slp02a",
+            "slp02b",
+            "slp03",
+            "slp04",
+            "slp14",
+            "slp16",
+            "slp32",
+            "slp37",
+            "slp41",
+            "slp45",
+            "slp48",
+            "slp59",
+            "slp60",
+            "slp61",
+            "slp66",
+            "slp67x"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "default_records",
+        "pilot_records",
+        "oxygen_records",
+        "files",
+        "source_reported_ahi",
+        "source_ahi_notes"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset",
+    "selection",
+    "annotations",
+    "channel_qc",
+    "oxygen",
+    "event_review",
+    "manual_validation_subset",
+    "outputs"
+  ],
+  "title": "Physio Signal Lab mit-bih-psg config v1",
+  "type": "object"
+}

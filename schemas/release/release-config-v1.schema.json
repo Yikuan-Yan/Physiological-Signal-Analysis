@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "include": {
+      "additionalProperties": false,
+      "properties": {
+        "configs": {"items": {"minLength": 1, "type": "string"}, "minItems": 3, "type": "array"},
+        "manifests": {"items": {"minLength": 1, "type": "string"}, "minItems": 3, "type": "array"},
+        "model_manifests": {"items": {"minLength": 1, "type": "string"}, "minItems": 1, "type": "array"},
+        "reports": {"items": {"minLength": 1, "type": "string"}, "minItems": 1, "type": "array"},
+        "schema_dir": {"minLength": 1, "type": "string"}
+      },
+      "required": ["configs", "manifests", "schema_dir", "model_manifests", "reports"],
+      "type": "object"
+    },
+    "release": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {"pattern": "^[A-Za-z0-9._-]+$", "type": "string"},
+        "output_archive": {"pattern": "\\.zip$", "type": "string"},
+        "source_commit": {"minLength": 4, "type": "string"},
+        "version": {"pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$", "type": "string"}
+      },
+      "required": ["name", "version", "output_archive", "source_commit"],
+      "type": "object"
+    },
+    "schema_version": {"const": "1.0"},
+    "verified_runs": {
+      "additionalProperties": {"minLength": 1, "type": "string"},
+      "minProperties": 3,
+      "type": "object"
+    }
+  },
+  "required": ["schema_version", "release", "verified_runs", "include"],
+  "type": "object"
+}

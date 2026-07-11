@@ -11,6 +11,7 @@ from physio_signal_lab.io.mit_bih_psg import (
     update_mit_bih_psg_manifest_checksums,
     validate_mit_bih_psg_manifest,
 )
+from physio_signal_lab.manifest import MANIFEST_COLUMNS
 from physio_signal_lab.mit_bih_psg import (
     _count_threshold_segments,
     _count_desaturation_events,
@@ -185,8 +186,8 @@ def test_mit_bih_checksum_update_ignores_skipped_existing_files(tmp_path):
     manifest.write_text(
         "\n".join(
             [
-                "dataset,version,doi,license,access_date,source_url,record_id,local_path,sha256,included,exclusion_reason",
-                f"MIT-BIH PSG,1.0.0,doi,license,2026-06-23,file://source,slp01a,{local.as_posix()},,true,",
+                ",".join(MANIFEST_COLUMNS),
+                f"2.0,MIT-BIH PSG,1.0.0,doi,license,2026-06-23,file://source,slp01a,{local.as_posix()},,,,true,",
             ]
         )
         + "\n",
@@ -208,7 +209,8 @@ def test_mit_bih_checksum_update_ignores_skipped_existing_files(tmp_path):
     validation = validate_mit_bih_psg_manifest(manifest)
 
     assert validation["checksum_ok"].tolist() == [False]
-    assert "observed" not in manifest.read_text(encoding="utf-8")
+    migrated = pd.read_csv(manifest)
+    assert pd.isna(migrated.iloc[0]["observed_sha256"])
 
 
 def test_parse_aux_note_maps_stage_and_event_tokens():

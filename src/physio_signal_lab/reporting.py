@@ -7,7 +7,10 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
-from physio_signal_lab.artifact_status import artifact_group_for_path, load_artifact_registry
+from physio_signal_lab.artifact_status import (
+    artifact_group_for_path,
+    load_artifact_registry,
+)
 from physio_signal_lab.manifest import ManifestValidation, validate_manifest
 
 
@@ -19,6 +22,7 @@ class RunGateResult:
     name: str
     status: GateStatus
     evidence: str
+
 
 def _fmt(value: float | int, digits: int = 3) -> str:
     if isinstance(value, (int, np.integer)):
@@ -160,7 +164,15 @@ def _gate_rows(
             f"{len(inventory)} inventory rows",
         ),
         RunGateResult(
-            "Manifest and local files validated",
+            "Manifest structure validated",
+            "pass" if manifest_validation.structurally_valid else "fail",
+            (
+                f"{len(manifest_validation.invalid_metadata)} invalid metadata rows; "
+                f"states={manifest_validation.state_counts}"
+            ),
+        ),
+        RunGateResult(
+            "Raw files available and checksum-consistent",
             "pass" if manifest_validation.ok else "fail",
             (
                 f"{len(manifest_validation.missing_files)} missing files; "
@@ -175,7 +187,10 @@ def _gate_rows(
         ),
         RunGateResult(
             "RR and NN intervals separated with exclusion reasons",
-            "pass" if {"is_nn", "exclusion_reason"} <= set(intervals.columns) and not intervals.empty else "fail",
+            "pass"
+            if {"is_nn", "exclusion_reason"} <= set(intervals.columns)
+            and not intervals.empty
+            else "fail",
             (
                 f"{int(intervals['is_nn'].sum()) if 'is_nn' in intervals else 0} NN, "
                 f"{int((~intervals['is_nn']).sum()) if 'is_nn' in intervals else 0} excluded"
@@ -183,7 +198,10 @@ def _gate_rows(
         ),
         RunGateResult(
             "Four artifact classes quantified",
-            "pass" if "artifact_type" in artifacts and artifacts["artifact_type"].nunique() == 4 else "fail",
+            "pass"
+            if "artifact_type" in artifacts
+            and artifacts["artifact_type"].nunique() == 4
+            else "fail",
             f"{len(artifacts)} artifact scenarios",
         ),
         RunGateResult(
@@ -351,7 +369,7 @@ def build_hrv_core_report(
     artifacts = _read_csv(outputs["artifact_sensitivity_csv"])
     artifact_summary = _read_csv(outputs["artifact_summary_csv"])
     frequency = _read_csv(outputs["frequency_window_metrics_csv"])
-    record_summary = _read_csv(outputs["hrv_record_summary_csv"])
+    _read_csv(outputs["hrv_record_summary_csv"])
     uncertainty = _read_csv(outputs["hrv_uncertainty_csv"])
 
     primary_peak = peak[peak["tolerance_ms"] == 50.0]
@@ -362,14 +380,12 @@ def build_hrv_core_report(
     )
     valid_frequency_rows = frequency[valid_frequency]
     if "frequency_valid" in frequency:
-        enough_intervals = (
-            frequency["selected_segment_intervals"]
-            >= int(config["hrv_frequency"]["min_nn_intervals"])
+        enough_intervals = frequency["selected_segment_intervals"] >= int(
+            config["hrv_frequency"]["min_nn_intervals"]
         )
         has_segment = frequency["contiguous_segment_count"] > 0
-        enough_duration = (
-            frequency["selected_segment_duration_s"]
-            >= float(config["hrv_frequency"]["min_selected_segment_duration_s"])
+        enough_duration = frequency["selected_segment_duration_s"] >= float(
+            config["hrv_frequency"]["min_selected_segment_duration_s"]
         )
         invalid_reasons = (
             frequency.loc[~valid_frequency, "frequency_invalid_reason"]
@@ -456,6 +472,8 @@ def build_hrv_core_report(
         "",
         (
             "The current manifest validation produced "
+            f"structurally_valid={manifest_validation.structurally_valid}, "
+            f"raw_data_available={manifest_validation.raw_data_available}, "
             f"{len(manifest_validation.missing_files)} missing files, "
             f"{len(manifest_validation.checksum_mismatches)} checksum mismatches, and "
             f"{len(manifest_validation.missing_record_files)} missing record files."
@@ -476,7 +494,9 @@ def build_hrv_core_report(
         f"- 50 ms median F1: {_fmt(primary_peak['f1'].median(), 5)}.",
         f"- 50 ms median absolute timing error: {_fmt(primary_peak['median_abs_timing_error_ms'].median(), 1)} ms.",
         "",
-        _markdown_table(_top_worst_peak_rows(peak), ["record", "F1", "FP", "FN", "median abs error"]),
+        _markdown_table(
+            _top_worst_peak_rows(peak), ["record", "F1", "FP", "FN", "median abs error"]
+        ),
         "",
         "Worst-case overlay plots are stored in `figures/hrv/peak_failures/`.",
         "",
@@ -506,7 +526,13 @@ def build_hrv_core_report(
         "",
         _markdown_table(
             _artifact_rows(artifact_summary),
-            ["artifact", "strategy", "median RMSSD rel error", "median SDNN rel error", "median pNN50 rel error"],
+            [
+                "artifact",
+                "strategy",
+                "median RMSSD rel error",
+                "median SDNN rel error",
+                "median pNN50 rel error",
+            ],
         ),
         "",
         "## Frequency-Domain HRV and Method Sensitivity",
