@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/physio-signal-lab/package-manifest-1.0.schema.json",
+  "title": "Physio Signal Lab No-Raw-Data Package Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "package_type",
+    "source_commit",
+    "prefix",
+    "excluded_prefixes",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "package_type": {"const": "no_raw_data"},
+    "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "prefix": {"type": "string", "minLength": 1},
+    "excluded_prefixes": {"type": "array", "items": {"type": "string"}},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "bytes"],
+        "properties": {
+          "path": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "bytes": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

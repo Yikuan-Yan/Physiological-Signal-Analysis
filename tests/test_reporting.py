@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(
 
 def test_build_hrv_core_report_contains_gate_and_limitations():
     config = load_config("configs/hrv/core.yaml")
-    report = build_hrv_core_report(config)
+    report = build_hrv_core_report(config, allow_legacy_invalidated=True)
     assert "# HRV Core Report" in report
     assert "Core Gate Decision" in report
     assert "pass the current public-data HRV core implementation gate" in report
@@ -52,7 +52,7 @@ def test_build_hrv_core_report_fails_gate_on_manifest_checksum_mismatch(tmp_path
     )
     config["dataset"]["manifest"] = str(manifest)
 
-    report = build_hrv_core_report(config)
+    report = build_hrv_core_report(config, allow_legacy_invalidated=True)
 
     assert "| Manifest and local files validated | fail |" in report
     assert "**Decision:** fail" in report
@@ -61,7 +61,14 @@ def test_build_hrv_core_report_fails_gate_on_manifest_checksum_mismatch(tmp_path
 def test_write_hrv_core_report(tmp_path):
     config = load_config("configs/hrv/core.yaml")
     out = tmp_path / "hrv_core_report.md"
-    written = write_hrv_core_report(config, out)
+    written = write_hrv_core_report(config, out, allow_legacy_invalidated=True)
     assert written == out
     assert out.exists()
     assert out.read_text(encoding="utf-8").startswith("# HRV Core Report")
+
+
+def test_build_hrv_core_report_rejects_invalidated_legacy_inputs():
+    config = load_config("configs/hrv/core.yaml")
+
+    with pytest.raises(RuntimeError, match="invalidated legacy artifacts"):
+        build_hrv_core_report(config)

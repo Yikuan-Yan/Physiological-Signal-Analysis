@@ -74,6 +74,9 @@ artifact_experiment:
   jitter_ms: 50
   ectopic_shift_fraction: 0.3
 
+provenance:
+  artifact_status_registry: artifact_status.json
+
 outputs:
   inventory_csv: results/hrv/data_quality/fantasia_inventory.csv
   peak_benchmark_csv: results/hrv/peak_benchmark/peak_benchmark_by_record.csv
