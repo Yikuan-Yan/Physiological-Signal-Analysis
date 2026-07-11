@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from physio_signal_lab.config import load_config
-from physio_signal_lab.manifest import ManifestValidation
+from physio_signal_lab.manifest import MANIFEST_COLUMNS, ManifestValidation
 from physio_signal_lab.reporting import (
     _gate_rows,
     build_hrv_core_report,
@@ -49,8 +49,8 @@ def test_build_hrv_core_report_fails_gate_on_manifest_checksum_mismatch(tmp_path
     manifest.write_text(
         "\n".join(
             [
-                "dataset,version,doi,license,access_date,source_url,record_id,local_path,sha256,included,exclusion_reason",
-                f"Fantasia,1.0.0,doi,license,2026-06-23,file://source,r1,{bad_file.as_posix()},0000,true,",
+                ",".join(MANIFEST_COLUMNS),
+                f"2.0,Fantasia,1.0.0,doi,license,2026-06-23,file://source,_metadata,{bad_file.as_posix()},,,{'0' * 64},true,",
             ]
         )
         + "\n",
@@ -60,7 +60,8 @@ def test_build_hrv_core_report_fails_gate_on_manifest_checksum_mismatch(tmp_path
 
     report = build_hrv_core_report(config, allow_legacy_invalidated=True)
 
-    assert "| Manifest and local files validated | fail |" in report
+    assert "| Manifest structure validated | pass |" in report
+    assert "| Raw files available and checksum-consistent | fail |" in report
     assert "**Decision:** fail" in report
 
 
@@ -83,7 +84,7 @@ def test_build_hrv_core_report_rejects_invalidated_legacy_inputs():
 def test_remediated_hrv_gates_require_topology_and_shared_provenance():
     config = load_config("configs/hrv/core.yaml")
     identity = {"run_id": "run-1", "config_sha256": "a" * 64}
-    manifest = ManifestValidation(40, 40, 120, (), (), ())
+    manifest = ManifestValidation(40, 40, 120, (), (), (), (), ())
     inventory = pd.DataFrame({"record_id": [f"r{i}" for i in range(40)]})
     peak = pd.DataFrame(
         {

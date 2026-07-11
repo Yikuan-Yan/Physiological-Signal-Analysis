@@ -1,0 +1,419 @@
+{
+  "$id": "https://physio-signal-lab.local/schemas/config/hrv-core-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_experiment": {
+      "additionalProperties": false,
+      "properties": {
+        "ectopic_shift_fraction": {
+          "type": "number"
+        },
+        "jitter_ms": {
+          "type": "integer"
+        },
+        "rates": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "repeats": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "strategies": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "types": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "seed",
+        "rates",
+        "repeats",
+        "types",
+        "strategies",
+        "jitter_ms",
+        "ectopic_shift_fraction"
+      ],
+      "type": "object"
+    },
+    "benchmark": {
+      "additionalProperties": false,
+      "properties": {
+        "failure_plot_count": {
+          "type": "integer"
+        },
+        "failure_window_seconds": {
+          "type": "integer"
+        },
+        "tolerances_ms": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "tolerances_ms",
+        "failure_plot_count",
+        "failure_window_seconds"
+      ],
+      "type": "object"
+    },
+    "dataset": {
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "raw_dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "manifest",
+        "raw_dir"
+      ],
+      "type": "object"
+    },
+    "ecg": {
+      "additionalProperties": false,
+      "properties": {
+        "channel_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "detector": {
+          "additionalProperties": false,
+          "properties": {
+            "clean_method": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "peak_method": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "clean_method",
+            "peak_method"
+          ],
+          "type": "object"
+        },
+        "sampling_rate_source": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "sampling_rate_source",
+        "channel_name",
+        "detector"
+      ],
+      "type": "object"
+    },
+    "hrv_frequency": {
+      "additionalProperties": false,
+      "properties": {
+        "bands_hz": {
+          "additionalProperties": false,
+          "properties": {
+            "hf": {
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "lf": {
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "lf",
+            "hf"
+          ],
+          "type": "object"
+        },
+        "interpolation_hz": {
+          "type": "number"
+        },
+        "lomb_frequency_grid_hz": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "max": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "min",
+            "max",
+            "count"
+          ],
+          "type": "object"
+        },
+        "max_bridge_gap_s": {
+          "type": "number"
+        },
+        "min_nn_intervals": {
+          "type": "integer"
+        },
+        "min_selected_segment_duration_s": {
+          "type": "number"
+        },
+        "policy_version": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "segment_policy": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "welch_nperseg_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_version",
+        "segment_policy",
+        "min_selected_segment_duration_s",
+        "max_bridge_gap_s",
+        "interpolation_hz",
+        "welch_nperseg_seconds",
+        "min_nn_intervals",
+        "bands_hz",
+        "lomb_frequency_grid_hz"
+      ],
+      "type": "object"
+    },
+    "outputs": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sensitivity_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "artifact_summary_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "failure_plot_dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "frequency_window_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hrv_core_report_md": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hrv_record_summary_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hrv_uncertainty_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inventory_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "peak_benchmark_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reference_intervals_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "window_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "inventory_csv",
+        "peak_benchmark_csv",
+        "failure_plot_dir",
+        "reference_intervals_csv",
+        "window_metrics_csv",
+        "artifact_sensitivity_csv",
+        "artifact_summary_csv",
+        "frequency_window_metrics_csv",
+        "hrv_record_summary_csv",
+        "hrv_uncertainty_csv",
+        "hrv_core_report_md"
+      ],
+      "type": "object"
+    },
+    "provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_status_registry": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_status_registry"
+      ],
+      "type": "object"
+    },
+    "records": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "pilot": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "pilot",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "rr_nn": {
+      "additionalProperties": false,
+      "properties": {
+        "normal_symbols": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "valid_rr_ms": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "type": "integer"
+            },
+            "min": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "type": "object"
+        },
+        "window_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "normal_symbols",
+        "valid_rr_ms",
+        "window_seconds"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "minLength": 1,
+      "type": "string"
+    },
+    "uncertainty": {
+      "additionalProperties": false,
+      "properties": {
+        "bootstrap_iterations": {
+          "type": "integer"
+        },
+        "ci": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seed",
+        "bootstrap_iterations",
+        "ci"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset",
+    "records",
+    "ecg",
+    "benchmark",
+    "rr_nn",
+    "hrv_frequency",
+    "uncertainty",
+    "artifact_experiment",
+    "provenance",
+    "outputs"
+  ],
+  "title": "Physio Signal Lab hrv-core config v1",
+  "type": "object"
+}

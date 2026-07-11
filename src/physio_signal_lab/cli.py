@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import argparse
 import copy
+import importlib
 import json
 import sys
 
@@ -22,17 +23,6 @@ from physio_signal_lab.features.uncertainty import (
     record_summary,
 )
 from physio_signal_lab.io.fantasia import build_inventory, record_ids_from_manifest
-from physio_signal_lab.io.mit_bih_psg import (
-    download_mit_bih_psg_selection,
-    update_mit_bih_psg_manifest_checksums,
-    validate_mit_bih_psg_manifest,
-    write_mit_bih_psg_manifest,
-)
-from physio_signal_lab.io.sleep_edf import (
-    download_sleep_edf_selection,
-    update_manifest_checksums,
-    validate_sleep_edf_manifest,
-)
 from physio_signal_lab.manifest import validate_manifest
 from physio_signal_lab.package_archive import (
     build_no_raw_data_archive,
@@ -45,13 +35,21 @@ from physio_signal_lab.provenance import (
 )
 from physio_signal_lab.release import build_release_bundle
 from physio_signal_lab.reporting import write_hrv_core_report
-from physio_signal_lab.mit_bih_psg import run_mit_bih_psg_respiratory_pilot
-from physio_signal_lab.mit_bih_psg_core import run_mit_bih_psg_core
-from physio_signal_lab.sleep_edf_benchmark import run_sleep_edf_pilot_benchmark
-from physio_signal_lab.sleep_edf_preflight import run_sleep_edf_preflight
-from physio_signal_lab.sleep_edf_core import run_sleep_edf_core
-from physio_signal_lab.sleep_quality import run_sleep_edf_clinical_education
-from physio_signal_lab.yasa_profile import run_yasa_profile
+
+
+def _require_optional_extra(extra: str, packages: tuple[str, ...]) -> None:
+    missing = []
+    for package in packages:
+        try:
+            importlib.import_module(package)
+        except ImportError:
+            missing.append(package)
+    if missing:
+        names = ", ".join(missing)
+        raise RuntimeError(
+            f"Missing optional {extra!r} dependencies ({names}). "
+            f"Install with: pip install 'physio-signal-lab[{extra}]'"
+        )
 
 
 def _csv_record_override(value: str | None) -> list[str] | None:
@@ -318,6 +316,8 @@ def package_no_raw_data(args: argparse.Namespace) -> int:
 
 
 def sleep_edf_preflight(args: argparse.Namespace) -> int:
+    from physio_signal_lab.sleep_edf_preflight import run_sleep_edf_preflight
+
     config = load_config(args.config)
     outputs = run_sleep_edf_preflight(config)
     print(f"wrote {outputs.selection_csv}")
@@ -327,6 +327,11 @@ def sleep_edf_preflight(args: argparse.Namespace) -> int:
 
 
 def download_sleep_edf(args: argparse.Namespace) -> int:
+    from physio_signal_lab.io.sleep_edf import (
+        download_sleep_edf_selection,
+        update_manifest_checksums,
+    )
+
     config = load_config(args.config)
     outputs = config["outputs"]
     records = _csv_record_override(args.records)
@@ -351,6 +356,8 @@ def download_sleep_edf(args: argparse.Namespace) -> int:
 
 
 def validate_sleep_edf(args: argparse.Namespace) -> int:
+    from physio_signal_lab.io.sleep_edf import validate_sleep_edf_manifest
+
     config = load_config(args.config)
     outputs = config["outputs"]
     records = _csv_record_override(args.records)
@@ -367,6 +374,9 @@ def validate_sleep_edf(args: argparse.Namespace) -> int:
 
 
 def sleep_edf_pilot_benchmark(args: argparse.Namespace) -> int:
+    _require_optional_extra("sleep", ("mne", "sklearn", "yasa"))
+    from physio_signal_lab.sleep_edf_benchmark import run_sleep_edf_pilot_benchmark
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
@@ -394,6 +404,9 @@ def sleep_edf_pilot_benchmark(args: argparse.Namespace) -> int:
 
 
 def sleep_edf_core(args: argparse.Namespace) -> int:
+    _require_optional_extra("sleep", ("mne", "sklearn", "yasa"))
+    from physio_signal_lab.sleep_edf_core import run_sleep_edf_core
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     run_dir = run_sleep_edf_core(
@@ -407,6 +420,9 @@ def sleep_edf_core(args: argparse.Namespace) -> int:
 
 
 def profile_yasa_runtime(args: argparse.Namespace) -> int:
+    _require_optional_extra("sleep", ("mne", "sklearn", "yasa"))
+    from physio_signal_lab.yasa_profile import run_yasa_profile
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
@@ -428,6 +444,9 @@ def profile_yasa_runtime(args: argparse.Namespace) -> int:
 
 
 def sleep_edf_clinical_education(args: argparse.Namespace) -> int:
+    _require_optional_extra("sleep", ("mne", "sklearn", "yasa"))
+    from physio_signal_lab.sleep_quality import run_sleep_edf_clinical_education
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
@@ -454,6 +473,12 @@ def sleep_edf_clinical_education(args: argparse.Namespace) -> int:
 
 
 def download_mit_bih_psg(args: argparse.Namespace) -> int:
+    from physio_signal_lab.io.mit_bih_psg import (
+        download_mit_bih_psg_selection,
+        update_mit_bih_psg_manifest_checksums,
+        write_mit_bih_psg_manifest,
+    )
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     manifest_out = Path(config["outputs"]["manifest_csv"])
@@ -476,6 +501,8 @@ def download_mit_bih_psg(args: argparse.Namespace) -> int:
 
 
 def validate_mit_bih_psg(args: argparse.Namespace) -> int:
+    from physio_signal_lab.io.mit_bih_psg import validate_mit_bih_psg_manifest
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     validation = validate_mit_bih_psg_manifest(
@@ -500,6 +527,8 @@ def validate_mit_bih_psg(args: argparse.Namespace) -> int:
 
 
 def mit_bih_psg_respiratory_pilot(args: argparse.Namespace) -> int:
+    from physio_signal_lab.mit_bih_psg import run_mit_bih_psg_respiratory_pilot
+
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     outputs = run_mit_bih_psg_respiratory_pilot(
@@ -525,6 +554,8 @@ def mit_bih_psg_respiratory_pilot(args: argparse.Namespace) -> int:
 
 
 def mit_bih_psg_core(args: argparse.Namespace) -> int:
+    from physio_signal_lab.mit_bih_psg_core import run_mit_bih_psg_core
+
     config = load_config(args.config)
     run_dir = run_mit_bih_psg_core(
         config,

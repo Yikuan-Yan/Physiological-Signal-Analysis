@@ -19,6 +19,7 @@ from physio_signal_lab.io.sleep_edf import (
     update_manifest_checksums,
     validate_sleep_edf_manifest,
 )
+from physio_signal_lab.manifest import MANIFEST_COLUMNS
 from physio_signal_lab.evaluation.sleep_staging import (
     align_model_predictions,
     always_wake_predictions,
@@ -805,9 +806,11 @@ def test_run_sleep_edf_preflight_writes_selection_manifest_and_report(tmp_path):
     assert len(manifest_lines) == 41
     assert "first_available_night_for_first_20_sorted_sleep_cassette_subjects" in report
     assert "event-detector accuracy claims" in report
-    assert Path(config["dataset"]["raw_dir"]).as_posix() in outputs.manifest_csv.read_text(
-        encoding="utf-8"
-    )
+    written_manifest = pd.read_csv(outputs.manifest_csv)
+    first_local = (
+        outputs.manifest_csv.parent / written_manifest.iloc[0]["local_path"]
+    ).resolve()
+    assert first_local.is_relative_to(Path(config["dataset"]["raw_dir"]).resolve())
 
 
 def test_download_updates_and_validates_manifest_checksums(tmp_path):
@@ -824,9 +827,9 @@ def test_download_updates_and_validates_manifest_checksums(tmp_path):
     manifest.write_text(
         "\n".join(
             [
-                "dataset,version,doi,license,access_date,source_url,record_id,local_path,sha256,included,exclusion_reason",
-                f"Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4001,{local.as_posix()},,true,",
-                f"Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4011,{missing.as_posix()},,true,",
+                ",".join(MANIFEST_COLUMNS),
+                f"2.0,Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4001,{local.as_posix()},,,,true,",
+                f"2.0,Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4011,{missing.as_posix()},,,,true,",
             ]
         )
         + "\n",
@@ -838,7 +841,7 @@ def test_download_updates_and_validates_manifest_checksums(tmp_path):
     assert validation["exists"].tolist() == [True]
     assert validation["checksum_ok"].tolist() == [True]
     updated_manifest = manifest.read_text(encoding="utf-8")
-    assert result["sha256"] in updated_manifest
+    assert result["local_observed_sha256"] in updated_manifest
 
 
 def test_skipped_existing_download_does_not_update_expected_checksum(tmp_path):
@@ -850,15 +853,14 @@ def test_skipped_existing_download_does_not_update_expected_checksum(tmp_path):
 
     result = download_file(source.resolve().as_uri(), local)
     assert result["status"] == "skipped_existing"
-    assert result["sha256"] == ""
     assert result["local_observed_sha256"]
 
     manifest = tmp_path / "manifest.csv"
     manifest.write_text(
         "\n".join(
             [
-                "dataset,version,doi,license,access_date,source_url,record_id,local_path,sha256,included,exclusion_reason",
-                f"Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4001,{local.as_posix()},,true,",
+                ",".join(MANIFEST_COLUMNS),
+                f"2.0,Sleep-EDF,1.0.0,doi,license,2026-06-22,{source.resolve().as_uri()},SC4001,{local.as_posix()},,,,true,",
             ]
         )
         + "\n",

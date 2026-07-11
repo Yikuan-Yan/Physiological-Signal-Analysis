@@ -1,0 +1,452 @@
+{
+  "$id": "https://physio-signal-lab.local/schemas/config/sleep-edf-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "baselines": {
+      "additionalProperties": false,
+      "properties": {
+        "diagnostic_appendix": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "frozen_development_majority": {
+          "additionalProperties": false,
+          "properties": {
+            "fit_cohort": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "stage": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "stage",
+            "fit_cohort",
+            "version"
+          ],
+          "type": "object"
+        },
+        "primary": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "primary",
+        "frozen_development_majority",
+        "diagnostic_appendix"
+      ],
+      "type": "object"
+    },
+    "channels": {
+      "additionalProperties": false,
+      "properties": {
+        "limitation": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "staging": {
+          "additionalProperties": false,
+          "properties": {
+            "eeg_name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "emg_name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "eog_name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "preprocessing": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "eeg_name",
+            "eog_name",
+            "emg_name",
+            "preprocessing"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "staging",
+        "limitation"
+      ],
+      "type": "object"
+    },
+    "cohort": {
+      "additionalProperties": false,
+      "properties": {
+        "exclude": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "include": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "include",
+        "exclude"
+      ],
+      "type": "object"
+    },
+    "dataset": {
+      "additionalProperties": false,
+      "properties": {
+        "cassette_index_url": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "doi": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "license": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manifest": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "raw_dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_base_url": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "doi",
+        "license",
+        "source_base_url",
+        "cassette_index_url",
+        "raw_dir",
+        "manifest"
+      ],
+      "type": "object"
+    },
+    "evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "operational_duration_seconds": {
+          "type": "integer"
+        },
+        "primary_window_mode": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reference_trim_margin_seconds": {
+          "type": "integer"
+        },
+        "sensitivity_window_modes": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "transition_neighborhood_epochs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "primary_window_mode",
+        "operational_duration_seconds",
+        "sensitivity_window_modes",
+        "reference_trim_margin_seconds",
+        "transition_neighborhood_epochs"
+      ],
+      "type": "object"
+    },
+    "outputs": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "baseline_stage_summary_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "download_summary_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "epoch_labels_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "manifest_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "pilot_benchmark_report_md": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "preflight_report_md": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "selection_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "validation_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "yasa_metrics_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "yasa_predictions_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "yasa_probabilities_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "yasa_profile_csv": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "yasa_profile_report_md": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "selection_csv",
+        "manifest_csv",
+        "download_summary_csv",
+        "validation_csv",
+        "epoch_labels_csv",
+        "baseline_metrics_csv",
+        "baseline_stage_summary_csv",
+        "yasa_predictions_csv",
+        "yasa_probabilities_csv",
+        "yasa_metrics_csv",
+        "yasa_profile_csv",
+        "preflight_report_md",
+        "pilot_benchmark_report_md",
+        "yasa_profile_report_md"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "minLength": 1,
+      "type": "string"
+    },
+    "selection": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_subjects": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "participant_count": {
+          "type": "integer"
+        },
+        "pilot_subjects": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "rule": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "participant_count",
+        "pilot_subjects",
+        "benchmark_subjects"
+      ],
+      "type": "object"
+    },
+    "sleep_stages": {
+      "additionalProperties": false,
+      "properties": {
+        "epoch_seconds": {
+          "type": "integer"
+        },
+        "excluded_labels": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "label_mapping": {
+          "additionalProperties": false,
+          "properties": {
+            "1": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "2": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "3": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "4": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "R": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "W": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "W",
+            "1",
+            "2",
+            "3",
+            "4",
+            "R"
+          ],
+          "type": "object"
+        },
+        "mapped_classes": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "mapping_version": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reference_system": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "epoch_seconds",
+        "reference_system",
+        "mapping_version",
+        "mapped_classes",
+        "label_mapping",
+        "excluded_labels"
+      ],
+      "type": "object"
+    },
+    "yasa": {
+      "additionalProperties": false,
+      "properties": {
+        "demographics": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "model_manifest": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "model_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "worker_python": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "worker_timeout_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "worker_timeout_seconds",
+        "worker_python",
+        "model_manifest",
+        "model_name",
+        "demographics"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset",
+    "cohort",
+    "selection",
+    "sleep_stages",
+    "evaluation",
+    "baselines",
+    "channels",
+    "yasa",
+    "outputs"
+  ],
+  "title": "Physio Signal Lab sleep-edf config v1",
+  "type": "object"
+}

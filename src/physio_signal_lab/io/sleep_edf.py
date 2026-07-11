@@ -6,9 +6,15 @@ from typing import Any
 from urllib.request import urlopen
 import csv
 import hashlib
+import os
 import re
 
 import pandas as pd
+
+from physio_signal_lab.manifest import (
+    MANIFEST_COLUMNS,
+    MANIFEST_SCHEMA_VERSION,
+)
 
 
 SLEEP_EDF_FILENAME_RE = re.compile(
@@ -31,10 +37,7 @@ class SleepEdfFile:
 
     @property
     def recording_id(self) -> str:
-        return (
-            f"{self.cohort_code}{self.series_id}"
-            f"{self.subject_id:02d}{self.night_id}"
-        )
+        return f"{self.cohort_code}{self.series_id}{self.subject_id:02d}{self.night_id}"
 
     @property
     def participant_id(self) -> str:
@@ -103,7 +106,6 @@ def download_file(
             "status": "skipped_existing",
             "bytes": out.stat().st_size,
             "local_observed_sha256": sha256_file(out),
-            "sha256": "",
             "verified_against_upstream": False,
         }
 
@@ -123,7 +125,6 @@ def download_file(
         "status": "downloaded_overwrite" if existed_before else "downloaded",
         "bytes": out.stat().st_size,
         "local_observed_sha256": sha256_file(out),
-        "sha256": sha256_file(out),
         "verified_against_upstream": False,
     }
 
@@ -165,7 +166,9 @@ def build_sleep_cassette_selection(
             if candidate_subject == subject_id and {"PSG", "Hypnogram"} <= set(pair)
         )
         if not available_recordings:
-            raise ValueError(f"No paired SC PSG/Hypnogram files found for subject {subject_id}")
+            raise ValueError(
+                f"No paired SC PSG/Hypnogram files found for subject {subject_id}"
+            )
         series_id, night_id = available_recordings[0]
         pair = pairs[(series_id, subject_id, night_id)]
         psg = pair["PSG"]
@@ -281,8 +284,8 @@ def update_manifest_checksums(
     with manifest_path.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
         fieldnames = reader.fieldnames
-        if fieldnames is None:
-            raise ValueError(f"Manifest has no header: {manifest_path}")
+        if fieldnames != MANIFEST_COLUMNS:
+            raise ValueError(f"Unexpected Sleep-EDF manifest columns: {fieldnames}")
         rows = [dict(row) for row in reader]
 
     wanted = set(records) if records is not None else None
@@ -291,7 +294,7 @@ def update_manifest_checksums(
         for _, item in download_results.iterrows():
             local_path = str(item.get("local_path", ""))
             status = str(item.get("status", ""))
-            observed = str(item.get("local_observed_sha256", item.get("sha256", "")))
+            observed = str(item.get("local_observed_sha256", ""))
             if local_path and observed and status.startswith("downloaded"):
                 observed_by_path[Path(local_path).as_posix()] = observed
     for row in rows:
@@ -300,11 +303,13 @@ def update_manifest_checksums(
         if wanted is not None and row.get("record_id") not in wanted:
             continue
         local_path = Path(row["local_path"])
+        if not local_path.is_absolute():
+            local_path = (manifest_path.parent / local_path).resolve(strict=False)
         if not local_path.exists():
             continue
         local_key = local_path.as_posix()
         if local_key in observed_by_path:
-            row["sha256"] = observed_by_path[local_key]
+            row["observed_sha256"] = observed_by_path[local_key]
 
     out = Path(output_path or manifest_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -320,7 +325,8 @@ def validate_sleep_edf_manifest(
     *,
     records: list[str] | None = None,
 ) -> pd.DataFrame:
-    manifest = pd.read_csv(manifest_csv)
+    manifest_path = Path(manifest_csv).resolve(strict=True)
+    manifest = pd.read_csv(manifest_path)
     if records is not None:
         wanted = set(records)
         manifest = manifest[manifest["record_id"].isin(wanted)].copy()
@@ -329,7 +335,15 @@ def validate_sleep_edf_manifest(
     rows: list[dict[str, Any]] = []
     for _, row in manifest.iterrows():
         local_path = Path(str(row["local_path"]))
-        expected_sha = "" if pd.isna(row["sha256"]) else str(row["sha256"])
+        if not local_path.is_absolute():
+            local_path = (manifest_path.parent / local_path).resolve(strict=False)
+        declared = (
+            "" if pd.isna(row["declared_sha256"]) else str(row["declared_sha256"])
+        )
+        observed = (
+            "" if pd.isna(row["observed_sha256"]) else str(row["observed_sha256"])
+        )
+        expected_sha = declared or observed
         exists = local_path.exists()
         actual_sha = sha256_file(local_path) if exists else ""
         rows.append(
@@ -340,7 +354,20 @@ def validate_sleep_edf_manifest(
                 "bytes": local_path.stat().st_size if exists else 0,
                 "expected_sha256": expected_sha,
                 "actual_sha256": actual_sha,
-                "checksum_ok": bool(expected_sha) and exists and actual_sha == expected_sha,
+                "checksum_ok": bool(expected_sha)
+                and exists
+                and actual_sha == expected_sha,
+                "manifest_state": (
+                    "verified_upstream"
+                    if declared and exists and actual_sha == declared
+                    else "present_local_hash"
+                    if observed and exists and actual_sha == observed
+                    else "checksum_mismatch"
+                    if exists and expected_sha and actual_sha != expected_sha
+                    else "present_unverified"
+                    if exists
+                    else "missing"
+                ),
             }
         )
     return pd.DataFrame(rows)
@@ -358,24 +385,13 @@ def write_sleep_edf_manifest(
 ) -> Path:
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    columns = [
-        "dataset",
-        "version",
-        "doi",
-        "license",
-        "access_date",
-        "source_url",
-        "record_id",
-        "local_path",
-        "sha256",
-        "included",
-        "exclusion_reason",
-    ]
+    columns = MANIFEST_COLUMNS
     rows: list[dict[str, str]] = []
     for _, row in selection.iterrows():
         for file_role in ("psg", "hypnogram"):
             rows.append(
                 {
+                    "schema_version": MANIFEST_SCHEMA_VERSION,
                     "dataset": dataset,
                     "version": version,
                     "doi": doi,
@@ -383,8 +399,15 @@ def write_sleep_edf_manifest(
                     "access_date": access_date,
                     "source_url": str(row[f"{file_role}_url"]),
                     "record_id": str(row["recording_id"]),
-                    "local_path": str(row[f"{file_role}_local_path"]),
-                    "sha256": "",
+                    "local_path": Path(
+                        os.path.relpath(
+                            Path(str(row[f"{file_role}_local_path"])).resolve(),
+                            out.parent.resolve(),
+                        )
+                    ).as_posix(),
+                    "declared_sha256": "",
+                    "declared_sha256_origin": "",
+                    "observed_sha256": "",
                     "included": "true",
                     "exclusion_reason": "",
                 }

@@ -1,11 +1,13 @@
+schema_version: "1.0"
+
 dataset:
   name: MIT-BIH Polysomnographic Database
   version: 1.0.0
   doi: https://doi.org/10.13026/C23K5S
   license: Open Data Commons Attribution License v1.0
   source_base_url: https://physionet.org/files/slpdb/1.0.0
-  raw_dir: data/raw/mit-bih-psg/1.0.0
-  manifest: data/manifests/mit_bih_psg.csv
+  raw_dir: ../../data/raw/mit-bih-psg/1.0.0
+  manifest: ../../data/manifests/mit_bih_psg.csv
   access_date: 2026-06-23
 
 selection:
@@ -154,22 +156,22 @@ manual_validation_subset:
       reviewer_notes: Respiratory overlay is aligned; the negative SO2 block is excluded by the artifact mask and must not enter the denominator.
 
 outputs:
-  manifest_csv: data/manifests/mit_bih_psg.csv
-  download_summary_csv: results/mit_bih_psg/download_summary.csv
-  validation_csv: results/mit_bih_psg/validation.csv
-  annotation_epochs_csv: results/mit_bih_psg/pilot_annotation_epochs.csv
-  respiratory_metrics_csv: results/mit_bih_psg/pilot_respiratory_metrics.csv
-  source_alignment_csv: results/mit_bih_psg/pilot_source_ahi_alignment.csv
-  oxygen_metrics_csv: results/mit_bih_psg/pilot_oxygen_metrics.csv
-  oxygen_artifact_review_csv: results/mit_bih_psg/pilot_oxygen_artifact_review.csv
-  dataset_readiness_csv: results/mit_bih_psg/pilot_dataset_readiness.csv
-  event_windows_csv: results/mit_bih_psg/pilot_event_windows.csv
-  figure_name_mapping_csv: results/mit_bih_psg/pilot_figure_name_mapping.csv
-  manual_validation_index_csv: results/mit_bih_psg/pilot_manual_validation_index.csv
-  manual_validation_samples_parquet: results/mit_bih_psg/pilot_manual_validation_samples.parquet
-  event_plot_dir: figures/mit_bih_psg
-  channel_quality_csv: results/mit_bih_psg/pilot_channel_quality.csv
-  channel_quality_windows_csv: results/mit_bih_psg/pilot_channel_quality_windows.csv
-  exploratory_indicators_csv: results/mit_bih_psg/pilot_exploratory_indicators.csv
-  report_md: reports/mit_bih_psg/pilot_respiratory_pilot.md
-  dataset_decision_md: reports/mit_bih_psg/pilot_dataset_decision.md
+  manifest_csv: ../../data/manifests/mit_bih_psg.csv
+  download_summary_csv: ../../results/mit_bih_psg/download_summary.csv
+  validation_csv: ../../results/mit_bih_psg/validation.csv
+  annotation_epochs_csv: ../../results/mit_bih_psg/pilot_annotation_epochs.csv
+  respiratory_metrics_csv: ../../results/mit_bih_psg/pilot_respiratory_metrics.csv
+  source_alignment_csv: ../../results/mit_bih_psg/pilot_source_ahi_alignment.csv
+  oxygen_metrics_csv: ../../results/mit_bih_psg/pilot_oxygen_metrics.csv
+  oxygen_artifact_review_csv: ../../results/mit_bih_psg/pilot_oxygen_artifact_review.csv
+  dataset_readiness_csv: ../../results/mit_bih_psg/pilot_dataset_readiness.csv
+  event_windows_csv: ../../results/mit_bih_psg/pilot_event_windows.csv
+  figure_name_mapping_csv: ../../results/mit_bih_psg/pilot_figure_name_mapping.csv
+  manual_validation_index_csv: ../../results/mit_bih_psg/pilot_manual_validation_index.csv
+  manual_validation_samples_parquet: ../../results/mit_bih_psg/pilot_manual_validation_samples.parquet
+  event_plot_dir: ../../figures/mit_bih_psg
+  channel_quality_csv: ../../results/mit_bih_psg/pilot_channel_quality.csv
+  channel_quality_windows_csv: ../../results/mit_bih_psg/pilot_channel_quality_windows.csv
+  exploratory_indicators_csv: ../../results/mit_bih_psg/pilot_exploratory_indicators.csv
+  report_md: ../../reports/mit_bih_psg/pilot_respiratory_pilot.md
+  dataset_decision_md: ../../reports/mit_bih_psg/pilot_dataset_decision.md
