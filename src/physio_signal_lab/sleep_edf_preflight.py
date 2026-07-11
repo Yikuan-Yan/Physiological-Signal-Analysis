@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import csv
 
 import pandas as pd
 
@@ -155,6 +156,12 @@ def run_sleep_edf_preflight(
     dataset = config["dataset"]
     outputs = config["outputs"]
     access_date = datetime.now(timezone.utc).date().isoformat()
+    manifest_output = Path(outputs["manifest_csv"])
+    if manifest_output.exists():
+        with manifest_output.open("r", encoding="utf-8", newline="") as handle:
+            existing = next(csv.DictReader(handle), None)
+        if existing and existing.get("access_date"):
+            access_date = str(existing["access_date"])
     if filenames is None:
         filenames = fetch_edf_filenames(dataset["cassette_index_url"])
 
@@ -176,7 +183,7 @@ def run_sleep_edf_preflight(
 
     manifest_csv = write_sleep_edf_manifest(
         selection,
-        output_path=outputs["manifest_csv"],
+        output_path=manifest_output,
         dataset=dataset["name"],
         version=dataset["version"],
         doi=dataset["doi"],

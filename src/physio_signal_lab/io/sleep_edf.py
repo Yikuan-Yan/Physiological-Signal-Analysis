@@ -386,9 +386,20 @@ def write_sleep_edf_manifest(
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     columns = MANIFEST_COLUMNS
+    existing_by_source: dict[str, dict[str, str]] = {}
+    if out.exists():
+        with out.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if reader.fieldnames != columns:
+                raise ValueError(
+                    f"Unexpected existing Sleep-EDF manifest columns: {reader.fieldnames}"
+                )
+            existing_by_source = {str(row["source_url"]): dict(row) for row in reader}
     rows: list[dict[str, str]] = []
     for _, row in selection.iterrows():
         for file_role in ("psg", "hypnogram"):
+            source_url = str(row[f"{file_role}_url"])
+            existing = existing_by_source.get(source_url, {})
             rows.append(
                 {
                     "schema_version": MANIFEST_SCHEMA_VERSION,
@@ -396,8 +407,8 @@ def write_sleep_edf_manifest(
                     "version": version,
                     "doi": doi,
                     "license": license_name,
-                    "access_date": access_date,
-                    "source_url": str(row[f"{file_role}_url"]),
+                    "access_date": existing.get("access_date") or access_date,
+                    "source_url": source_url,
                     "record_id": str(row["recording_id"]),
                     "local_path": Path(
                         os.path.relpath(
@@ -405,9 +416,11 @@ def write_sleep_edf_manifest(
                             out.parent.resolve(),
                         )
                     ).as_posix(),
-                    "declared_sha256": "",
-                    "declared_sha256_origin": "",
-                    "observed_sha256": "",
+                    "declared_sha256": existing.get("declared_sha256", ""),
+                    "declared_sha256_origin": existing.get(
+                        "declared_sha256_origin", ""
+                    ),
+                    "observed_sha256": existing.get("observed_sha256", ""),
                     "included": "true",
                     "exclusion_reason": "",
                 }

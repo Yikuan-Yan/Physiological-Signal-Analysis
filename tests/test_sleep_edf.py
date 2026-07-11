@@ -931,6 +931,34 @@ def test_run_sleep_edf_preflight_writes_selection_manifest_and_report(tmp_path):
     assert first_local.is_relative_to(Path(config["dataset"]["raw_dir"]).resolve())
 
 
+def test_sleep_edf_preflight_rerun_preserves_checksum_evidence(tmp_path):
+    config = load_config("configs/sleep_edf/default.yaml")
+    config["outputs"] = {
+        "selection_csv": str(tmp_path / "results" / "sleep_edf_selection.csv"),
+        "manifest_csv": str(tmp_path / "data/manifests/sleep_edf.csv"),
+        "preflight_report_md": str(tmp_path / "reports" / "sleep_edf_preflight.md"),
+    }
+    first = run_sleep_edf_preflight(config, filenames=FIXTURE_FILENAMES)
+    manifest = pd.read_csv(first.manifest_csv, keep_default_na=False)
+    manifest.loc[0, "declared_sha256"] = "a" * 64
+    manifest.loc[0, "declared_sha256_origin"] = "upstream-test"
+    manifest.loc[1, "observed_sha256"] = "b" * 64
+    manifest.to_csv(first.manifest_csv, index=False)
+
+    run_sleep_edf_preflight(config, filenames=FIXTURE_FILENAMES)
+    rerun = pd.read_csv(first.manifest_csv, keep_default_na=False)
+
+    assert rerun.loc[0, "declared_sha256"] == "a" * 64
+    assert rerun.loc[0, "declared_sha256_origin"] == "upstream-test"
+    assert rerun.loc[1, "observed_sha256"] == "b" * 64
+    stable_bytes = {
+        path: path.read_bytes()
+        for path in (first.selection_csv, first.manifest_csv, first.report_md)
+    }
+    run_sleep_edf_preflight(config, filenames=FIXTURE_FILENAMES)
+    assert all(path.read_bytes() == payload for path, payload in stable_bytes.items())
+
+
 def test_download_updates_and_validates_manifest_checksums(tmp_path):
     source = tmp_path / "source.edf"
     source.write_bytes(b"edf bytes")
