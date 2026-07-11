@@ -4,7 +4,11 @@ import pandas as pd
 import pytest
 
 from physio_signal_lab.config import load_config
-from physio_signal_lab.manifest import MANIFEST_COLUMNS, ManifestValidation
+from physio_signal_lab.manifest import (
+    MANIFEST_COLUMNS,
+    ManifestValidation,
+    validate_manifest,
+)
 from physio_signal_lab.reporting import (
     _gate_rows,
     build_hrv_core_report,
@@ -36,7 +40,12 @@ def test_build_hrv_core_report_contains_gate_and_limitations():
     report = build_hrv_core_report(config, allow_legacy_invalidated=True)
     assert "# HRV Core Report" in report
     assert "Core Gate Decision" in report
-    assert "pass the current public-data HRV core implementation gate" in report
+    manifest = validate_manifest(config["dataset"]["manifest"])
+    if manifest.raw_data_available:
+        assert "pass the current public-data HRV core implementation gate" in report
+    else:
+        assert "| Raw files available and checksum-consistent | fail |" in report
+        assert "fail the current public-data HRV core implementation gate" in report
     assert "does not make medical, diagnostic" in report
     assert "LF/HF is reported only as a secondary descriptive metric" in report
 
