@@ -5,7 +5,7 @@ This repository is organized by analysis domain and artifact type. The root is k
 ## Top-Level Layout
 
 - `configs/`: runnable YAML configurations grouped by domain.
-- `data/manifests/`: tracked provenance, checksum, and local-path manifests. Raw waveform data stays out of git under `data/raw/`.
+- `data/`: materialization contract, tracked manifests/selections, and ignored raw/interim data.
 - `docs/`: durable project documentation, reviews, translations, and long-range plans.
 - `figures/`: tracked visual outputs grouped by domain.
 - `reports/`: human-readable analysis reports grouped by domain.
@@ -13,6 +13,8 @@ This repository is organized by analysis domain and artifact type. The root is k
 - `src/physio_signal_lab/`: Python package source.
 - `tests/`: pytest coverage for data contracts, numerical logic, reports, and CLI-facing workflows.
 - `releases/`: frozen release bundles. These may intentionally preserve older internal names for reproducibility.
+- `runs/`: immutable run-scoped provenance and validation evidence.
+- `schemas/`: versioned contracts for run, artifact, package, config, manifest, and result metadata.
 
 ## Domain Layout
 
@@ -38,6 +40,16 @@ This repository is organized by analysis domain and artifact type. The root is k
 
 `reports/` is reserved for pipeline-generated analysis reports. Durable project
 documentation must not be added under `reports/`.
+
+## Evidence Layout
+
+- `ARTIFACT_STATUS.md` and `artifact_status.json`: authoritative legacy-artifact disposition.
+- `runs/<run_id>/run_manifest.json`: code, config, input, environment, and artifact identity.
+- `runs/<run_id>/validation.json`: machine-readable validation result.
+- `schemas/`: contracts used to validate new evidence and packages.
+
+Raw recordings are excluded from git, but `data/manifests/`,
+`data/selections/`, and `data/README.md` must remain in a no-raw-data package.
 
 ## Naming Rules
 

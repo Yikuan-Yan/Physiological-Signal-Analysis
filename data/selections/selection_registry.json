@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "reviewed_source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+  "selections": [
+    {
+      "domain": "fantasia_hrv",
+      "definition": "Rows with included=true in data/manifests/fantasia.csv",
+      "source_path": "data/manifests/fantasia.csv",
+      "status": "frozen_legacy"
+    },
+    {
+      "domain": "sleep_edf",
+      "definition": "Tracked selection at results/sleep_edf/sleep_edf_selection.csv",
+      "source_path": "results/sleep_edf/sleep_edf_selection.csv",
+      "status": "provisional_pending_participant_id_migration"
+    },
+    {
+      "domain": "mit_bih_psg",
+      "definition": "selection.default_records in configs/mit_bih_psg/default.yaml",
+      "source_path": "configs/mit_bih_psg/default.yaml",
+      "status": "frozen_exploratory_proxy"
+    }
+  ]
+}

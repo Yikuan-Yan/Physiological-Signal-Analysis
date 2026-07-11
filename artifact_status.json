@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "reviewed_source": {
+    "commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+    "archive": "Physiological-Signal-Analysis-no-data-1d5125c.zip",
+    "archive_sha256": "9E8265A09837903710754182B31EE453E4C1E93BDB8BBF27054BC61DF484A831",
+    "review": "docs/Physiological_Signal_Analysis_Review_and_Action_Plan.md",
+    "review_sha256": "BF9046C5E47456FC7BA82048D41D8AEB84430543DFD23E8CA0659739E1A56BE1"
+  },
+  "artifact_groups": [
+    {
+      "name": "legacy_hrv_outputs",
+      "status": "invalidated",
+      "path_patterns": ["results/hrv/**", "reports/hrv/**", "figures/hrv/**"],
+      "reason_codes": [
+        "artifact_topology_repair_invalid",
+        "hrv_false_successive_pairs",
+        "frequency_gap_interpolation",
+        "frequency_duration_policy_missing",
+        "pnn50_unit_ambiguous"
+      ],
+      "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+      "superseded_by_run_id": null
+    },
+    {
+      "name": "legacy_sleep_outputs",
+      "status": "provisional",
+      "path_patterns": ["results/sleep_edf/**", "reports/sleep_edf/**", "figures/sleep_edf/**"],
+      "reason_codes": [
+        "sleep_participant_identity_incorrect",
+        "sleep_evaluation_window_unresolved",
+        "sleep_target_aware_baseline",
+        "yasa_model_runtime_version_warning",
+        "mixed_run_artifacts"
+      ],
+      "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+      "superseded_by_run_id": null
+    },
+    {
+      "name": "legacy_mit_bih_outputs",
+      "status": "exploratory_proxy",
+      "path_patterns": ["results/mit_bih_psg/**", "reports/mit_bih_psg/**", "figures/mit_bih_psg/**"],
+      "reason_codes": [
+        "mit_absolute_epoch_incorrect",
+        "mit_start_only_channel_qc",
+        "respiratory_burden_proxy_semantics",
+        "spo2_heuristic_proxy"
+      ],
+      "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+      "superseded_by_run_id": null
+    },
+    {
+      "name": "legacy_hrv_release",
+      "status": "invalidated",
+      "path_patterns": ["releases/hrv-core-v0.1.0/**"],
+      "reason_codes": [
+        "release_cross_platform_checksum_mismatch",
+        "release_source_payload_missing",
+        "release_lockfile_payload_missing",
+        "release_build_not_atomic",
+        "bundled_hrv_results_invalidated"
+      ],
+      "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+      "superseded_by_run_id": null
+    }
+  ]
+}
