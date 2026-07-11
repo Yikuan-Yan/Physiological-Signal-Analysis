@@ -34,9 +34,13 @@ rr_nn:
   window_seconds: 300
 
 hrv_frequency:
+  policy_version: "2.0"
+  segment_policy: longest_contiguous_nn
+  min_selected_segment_duration_s: 240.0
+  max_bridge_gap_s: 0.0
   interpolation_hz: 4.0
-  welch_nperseg_seconds: 64
-  min_nn_intervals: 30
+  welch_nperseg_seconds: 120
+  min_nn_intervals: 150
   bands_hz:
     lf:
       - 0.04

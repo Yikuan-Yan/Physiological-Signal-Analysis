@@ -30,6 +30,17 @@ def _rate_list(config: dict[str, Any], path: tuple[str, ...]) -> None:
             raise ValueError(f"Config rates must be in [0, 1): {dotted}")
 
 
+def _nonnegative_number(config: dict[str, Any], path: tuple[str, ...]) -> None:
+    node: Any = config
+    for key in path:
+        if not isinstance(node, dict) or key not in node:
+            return
+        node = node[key]
+    if float(node) < 0:
+        dotted = ".".join(path)
+        raise ValueError(f"Config value must be non-negative: {dotted}")
+
+
 def _validate_frequency_bands(config: dict[str, Any]) -> None:
     bands = config.get("hrv_frequency", {}).get("bands_hz")
     if not isinstance(bands, dict):
@@ -69,6 +80,9 @@ def validate_config(config: dict[str, Any], *, path: Path | None = None) -> None
     _positive_number(config, ("annotations", "epoch_seconds"))
     _positive_number(config, ("hrv_frequency", "interpolation_hz"))
     _positive_number(config, ("hrv_frequency", "welch_nperseg_seconds"))
+    _positive_number(config, ("hrv_frequency", "min_nn_intervals"))
+    _positive_number(config, ("hrv_frequency", "min_selected_segment_duration_s"))
+    _nonnegative_number(config, ("hrv_frequency", "max_bridge_gap_s"))
     _rate_list(config, ("artifact_experiment", "rates"))
     _validate_frequency_bands(config)
     _validate_output_paths(config)

@@ -65,7 +65,7 @@ def test_artifact_registry_classifies_legacy_domains():
     registry = load_artifact_registry("artifact_status.json")
 
     assert artifact_group_for_path("results/hrv/frequency/a.csv", registry)["status"] == (
-        "invalidated"
+        "superseded"
     )
     assert artifact_group_for_path("reports/sleep_edf/a.md", registry)["status"] == (
         "provisional"
@@ -75,10 +75,10 @@ def test_artifact_registry_classifies_legacy_domains():
     )
 
 
-def test_artifact_registry_fails_closed_for_invalidated_output():
+def test_artifact_registry_fails_closed_for_superseded_output():
     registry = load_artifact_registry("artifact_status.json")
 
-    with pytest.raises(RuntimeError, match="invalidated"):
+    with pytest.raises(RuntimeError, match="superseded"):
         assert_artifact_status(
             "results/hrv/frequency/frequency_window_metrics.csv",
             registry,
@@ -138,5 +138,28 @@ def test_committed_hrv_topology_audit_manifest_and_results_are_consistent():
     assert manifest["validation_status"] == "pass"
     for artifact in manifest["result_artifacts"]:
         artifact_path = run_dir / Path(artifact["path"]).name
+        assert artifact_path.stat().st_size == artifact["bytes"]
+        assert sha256_file(artifact_path) == artifact["sha256"]
+
+
+def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
+    run_dir = Path(
+        "runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2"
+    )
+    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    expected = build_run_id(
+        created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
+        code_commit=manifest["code_commit"],
+        config_sha256=manifest["config_source"]["sha256"],
+        dataset_tag=manifest["dataset_tag"],
+    )
+    assert manifest["run_id"] == expected == run_dir.name
+    assert manifest["code_dirty"] is False
+    assert manifest["validation_status"] == "pass"
+    assert len(manifest["result_artifacts"]) == 16
+    for artifact in manifest["result_artifacts"]:
+        recorded = Path(artifact["path"])
+        run_index = recorded.parts.index(run_dir.name)
+        artifact_path = run_dir / Path(*recorded.parts[run_index + 1 :])
         assert artifact_path.stat().st_size == artifact["bytes"]
         assert sha256_file(artifact_path) == artifact["sha256"]

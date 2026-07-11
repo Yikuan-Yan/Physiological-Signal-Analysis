@@ -220,7 +220,9 @@ Tracked summary:
 
 ### 7.3 RR/NN And HRV
 
-Reference annotations are used to construct RR/NN intervals. Time-domain outputs include MeanNN, SDNN, RMSSD, and `pnn50_fraction`. RMSSD and pNN50 use only pairs whose two intervals are valid and whose original `interval_index` values are consecutive. Reports render the pNN50 fraction as a percentage. Frequency-domain outputs compare Welch and Lomb-Scargle sensitivity, but their gap policy remains pending WS2 remediation.
+Reference annotations are used to construct RR/NN intervals. Time-domain outputs include MeanNN, SDNN, RMSSD, and `pnn50_fraction`. RMSSD and pNN50 use only pairs whose two intervals are valid and whose original `interval_index` values are consecutive. Reports render the pNN50 fraction as a percentage.
+
+Frequency policy `2.0` splits NN intervals at exclusions, index/timestamp discontinuities, and correction boundaries. Welch and Lomb-Scargle use the same longest contiguous segment; primary acceptance requires at least 240 s, 150 NN intervals, and zero bridged gaps. Invalid windows carry an explicit reason. Controlled `run-ecg-core` execution requires a clean worktree and atomically publishes one identity-consistent `runs/<run_id>/` directory.
 
 Legacy tracked snapshot (invalidated; retained only for before/after comparison):
 

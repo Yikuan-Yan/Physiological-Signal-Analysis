@@ -1,9 +1,15 @@
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from physio_signal_lab.config import load_config
-from physio_signal_lab.reporting import build_hrv_core_report, write_hrv_core_report
+from physio_signal_lab.manifest import ManifestValidation
+from physio_signal_lab.reporting import (
+    _gate_rows,
+    build_hrv_core_report,
+    write_hrv_core_report,
+)
 
 
 REQUIRED_RESULTS = [
@@ -72,3 +78,72 @@ def test_build_hrv_core_report_rejects_invalidated_legacy_inputs():
 
     with pytest.raises(RuntimeError, match="invalidated legacy artifacts"):
         build_hrv_core_report(config)
+
+
+def test_remediated_hrv_gates_require_topology_and_shared_provenance():
+    config = load_config("configs/hrv/core.yaml")
+    identity = {"run_id": "run-1", "config_sha256": "a" * 64}
+    manifest = ManifestValidation(40, 40, 120, (), (), ())
+    inventory = pd.DataFrame({"record_id": [f"r{i}" for i in range(40)]})
+    peak = pd.DataFrame(
+        {
+            "record_id": [f"r{i}" for i in range(40)],
+            "tolerance_ms": [50.0] * 40,
+            "f1": [1.0] * 40,
+        }
+    )
+    intervals = pd.DataFrame(
+        {"is_nn": [True], "exclusion_reason": [""], **identity}
+    )
+    windows = pd.DataFrame({"pnn50_fraction": [0.1], **identity})
+    artifacts = pd.DataFrame(
+        {
+            "artifact_type": [
+                "missed_beat",
+                "spurious_extra_beat",
+                "timestamp_jitter",
+                "ectopic_short_long",
+            ],
+            "strategy": ["oracle_topology_repair"] * 4,
+            "topology_restored": [True] * 4,
+            "reference_intervals": [10] * 4,
+            "corrected_intervals": [10] * 4,
+            "reference_beats": [11] * 4,
+            "corrected_beats": [11] * 4,
+            "ref_pnn50_fraction": [0.1] * 4,
+            "test_pnn50_fraction": [0.1] * 4,
+            **{key: [value] * 4 for key, value in identity.items()},
+        }
+    )
+    frequency = pd.DataFrame(
+        {
+            "frequency_valid": [True],
+            "selected_segment_duration_s": [240.0],
+            "false_successive_pair_count": [0],
+            "accepted_bridged_gap_count": [0],
+            "welch_lf_power_ms2": [1.0],
+            "lomb_lf_hf_ratio": [1.0],
+            **identity,
+        }
+    )
+    uncertainty = pd.DataFrame(
+        {
+            "metric": ["pnn50_fraction"] * 9,
+            **{key: [value] * 9 for key, value in identity.items()},
+        }
+    )
+
+    gates = _gate_rows(
+        config,
+        manifest,
+        inventory,
+        peak,
+        intervals,
+        windows,
+        artifacts,
+        frequency,
+        uncertainty,
+        legacy_mode=False,
+    )
+    remediated = gates[-6:]
+    assert {gate["status"] for gate in remediated} == {"pass"}

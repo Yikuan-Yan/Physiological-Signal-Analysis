@@ -1,0 +1,122 @@
+{
+  "code_branch": "remediation/hrv-frequency",
+  "code_commit": "4006f459c8866ff19b70758ee420dbae7f775770",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "command": [
+    "physio-signal-lab",
+    "run-ecg-core",
+    "--config",
+    "configs/hrv/core.yaml",
+    "--run-root",
+    "runs"
+  ],
+  "config_resolved_sha256": "c6f2384ae7866c4e2697a756c0f9780e753dd91172d2493a672647651f7fde37",
+  "config_source": {
+    "bytes": 2127,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/configs/hrv/core.yaml",
+    "sha256": "6f9108b5d735a586d686de47b76ccb31692cc5679fae1ce27f3c7fc12f40209b"
+  },
+  "created_at_utc": "2026-07-11T00:47:38+00:00",
+  "dataset_tag": "fantasia-hrv-core-v2",
+  "dependency_lock": {
+    "bytes": 344316,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/uv.lock",
+    "sha256": "0b2dbcc2bc8e883087bcccd14d29e76f909ba576c6de1c0c61f454ddaf74f471"
+  },
+  "input_manifest": {
+    "bytes": 31983,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/data/manifests/fantasia.csv",
+    "sha256": "5ffe2fe854c5af300e49fd962712edfb83e65ce5df7341fca632b4d971dc6d6f"
+  },
+  "model_artifacts": [],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_executable": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/.venv/Scripts/python.exe",
+  "python_version": "3.12.13",
+  "result_artifacts": [
+    {
+      "bytes": 20353249,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/artifacts/artifact_sensitivity.csv",
+      "sha256": "3ac7a7306041eba62965c33f6c06bb5b63a46bbd51c4afc1a860330bae28671e"
+    },
+    {
+      "bytes": 18652,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/artifacts/artifact_summary.csv",
+      "sha256": "b551282bc86eba97f98c8320a8fbf28013d86f789e8316ada35c94e80866a725"
+    },
+    {
+      "bytes": 8467,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/data_quality/fantasia_inventory.csv",
+      "sha256": "686d1050e599aa646c524eaafde70dc74afcec4cf29903525b933146f8ce6b64"
+    },
+    {
+      "bytes": 425713,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/frequency/frequency_window_metrics.csv",
+      "sha256": "02e50bbdb4e89180e363f9694529e7b04f7d9f999255481b28991d7730e0cb77"
+    },
+    {
+      "bytes": 12418,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/frequency/hrv_record_summary.csv",
+      "sha256": "6c4f88fbcc77b66f1109ce246c2f70633280ceaecaf8a85e617b12e534464b6b"
+    },
+    {
+      "bytes": 6645,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/frequency/hrv_uncertainty.csv",
+      "sha256": "d611babeea0ff9116cb8d44fc63044d1d411223a76b8bff44f1cc4eb07c3f32a"
+    },
+    {
+      "bytes": 105515,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/failure_plots/f1o09_peak_overlay.png",
+      "sha256": "01320610a370e934bf7e02227026a7a623ced2024292bd002aac47b81e6637c4"
+    },
+    {
+      "bytes": 118366,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/failure_plots/f2o06_peak_overlay.png",
+      "sha256": "6998a4b0301fea7b4af680c34bbb35912a399226a75d679a7336fab1b0840816"
+    },
+    {
+      "bytes": 152101,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/failure_plots/f2o08_peak_overlay.png",
+      "sha256": "ec239950b1d87acdf1510894fb29f02b727002c5d58edde2bb58c0d8968757ca"
+    },
+    {
+      "bytes": 108406,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/failure_plots/f2o09_peak_overlay.png",
+      "sha256": "aa81dac55743ee066418abaa3c01b636fa43e5aac274d3fea7f5fa350e53cfd5"
+    },
+    {
+      "bytes": 134045,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/failure_plots/f2y09_peak_overlay.png",
+      "sha256": "22f688e4b0ee5e31c3db6991fa0f94cae42fd40d608120a6df71b66e5116045b"
+    },
+    {
+      "bytes": 22620,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/peak_benchmark/peak_benchmark_by_record.csv",
+      "sha256": "2dff27416ed98d2b981ea0ffc13d5321d070f212c6c9beea5bcc14d3c4ee8ce5"
+    },
+    {
+      "bytes": 7927,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/reports/hrv_core_report.md",
+      "sha256": "e9738701741d06f7bc24a3bcfd31a3ae74b48b0c8e01f62c1d9fad5b3dfa2da0"
+    },
+    {
+      "bytes": 68536383,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/rr_nn/reference_intervals.csv",
+      "sha256": "7c010a39614f31ba1b1ff23f99045334e93068b90352a3be6379bde6ea742d25"
+    },
+    {
+      "bytes": 247507,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/rr_nn/window_metrics.csv",
+      "sha256": "489da56eada2a1f40b9981d612d72a0f7e2c03335d75aca4bee2acae024ae06b"
+    },
+    {
+      "bytes": 139,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2/validation.json",
+      "sha256": "4f65551becb0c0a3c7511af530262ab35fa592cfbde74fc3540890bff9de1fff"
+    }
+  ],
+  "run_id": "20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2",
+  "schema_version": "1.0",
+  "source_archive": null,
+  "validation_status": "pass"
+}
