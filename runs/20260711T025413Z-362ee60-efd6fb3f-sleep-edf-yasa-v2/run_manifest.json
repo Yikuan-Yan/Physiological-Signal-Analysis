@@ -1,0 +1,192 @@
+{
+  "code_branch": "remediation/platform-release",
+  "code_commit": "362ee60457a934862b9a052cba479e4eaaeefd36",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "command": [
+    "physio-signal-lab",
+    "run-sleep-edf-core",
+    "--config",
+    "configs/sleep_edf/default.yaml",
+    "--run-root",
+    "runs"
+  ],
+  "config_resolved_sha256": "74b384d786aa8b2f9864ad774951fb4df5f0dcc190cbf0ca7a4651e78f088f6d",
+  "config_source": {
+    "bytes": 3144,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/configs/sleep_edf/default.yaml",
+    "sha256": "efd6fb3fc461c5b7dbdb44b0691f124bc1ca03866945325b70183a30d3f2178b"
+  },
+  "created_at_utc": "2026-07-11T02:54:13+00:00",
+  "dataset_tag": "sleep-edf-yasa-v2",
+  "dependency_lock": {
+    "bytes": 432809,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/uv.lock",
+    "sha256": "eec4b5318b1ce2b4f33fb8f1c5513ab7baa8d46646d0f33546bae17975c87583"
+  },
+  "input_manifest": {
+    "bytes": 13888,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/data/manifests/sleep_edf.csv",
+    "sha256": "6292e0ae3d49b0863ed13624134fc82db83c330c3998a6e0cf8eb9a5626fdbbf"
+  },
+  "model_artifacts": [
+    {
+      "bytes": 3421798,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/environments/yasa_worker/.venv/Lib/site-packages/yasa/classifiers/clf_eeg+eog+emg_lgb_0.5.0.joblib",
+      "sha256": "3d27d440c94c61d8013c81c91693ad88810af2ddae85b62f4bc797f6e2464beb"
+    }
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_executable": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/.venv/Scripts/python.exe",
+  "python_version": "3.12.13",
+  "result_artifacts": [
+    {
+      "bytes": 11141,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/calibration.csv",
+      "schema_version": "1.0",
+      "sha256": "052798e78b886e99c559727761a6a2cd4a65662d6db7115e5714f434c435ea2e"
+    },
+    {
+      "bytes": 1653,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/confidence_histogram.csv",
+      "schema_version": "1.0",
+      "sha256": "ef73da0e5d33b9f5aad121e3889632ad14641ddba804dfc9598add8e80944ab6"
+    },
+    {
+      "bytes": 3286,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/confusion_matrix_counts.csv",
+      "schema_version": "1.0",
+      "sha256": "682e48d4f7c10b820fcbe0c24335723e49eecd20a92b7a85eb2438a0885b7ad4"
+    },
+    {
+      "bytes": 3798,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/confusion_matrix_normalized.csv",
+      "schema_version": "1.0",
+      "sha256": "8010a2541462c2af519ea5ef09246f93f35a611dc751aac7ad11f621b1c5d2f0"
+    },
+    {
+      "bytes": 7045,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/diagnostic_oracle_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "73efd2d85b4c2690837a64ed5b497719b53ecb220e0ae757f2c77e65e3747cf5"
+    },
+    {
+      "bytes": 4913,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/evaluation_windows.csv",
+      "schema_version": "1.0",
+      "sha256": "6ea3ae5e1d0cdced144c272f13b29d2e203319fe832e8de4e8bb4c134d2020f6"
+    },
+    {
+      "bytes": 98525,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/full_record_epoch_labels.parquet",
+      "schema_version": "1.0",
+      "sha256": "a7eec0e4c7332ca04159e253833c13eae400a7edfec14f039368f21276321803"
+    },
+    {
+      "bytes": 1400,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/label_mapping.csv",
+      "schema_version": "1.0",
+      "sha256": "a0b1c3ea621e28fcbd6dac335bd88749c0c8453a43c1562a19800e3505e8c05a"
+    },
+    {
+      "bytes": 4304,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/participant_bootstrap_ci.csv",
+      "schema_version": "1.0",
+      "sha256": "95dff9f9ade01c553e7964a23145e4164564ab497a8439ba3c640e4919aa875a"
+    },
+    {
+      "bytes": 29922,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/per_participant_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "469826b158a978e96f3750a9857f2c1387ec5198e1f514ef068e43083a33b3bd"
+    },
+    {
+      "bytes": 29744,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/per_record_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "8b323278c45a29a39d6d8f7f1f45c0c84852ebdb726d5eca8c0d17344e706304"
+    },
+    {
+      "bytes": 2052,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/pooled_epoch_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "ba57b5d0b1380b60ff897897cda79bc22e988eb26031775cea9ec13e8cd22845"
+    },
+    {
+      "bytes": 34836,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/predictions.parquet",
+      "schema_version": "1.0",
+      "sha256": "c1b98621302f868bc230aa495adf2a829e64361d3c01e8f1559b7e3b1248ceb9"
+    },
+    {
+      "bytes": 59431,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/primary_epoch_labels.parquet",
+      "schema_version": "1.0",
+      "sha256": "26c8fc801b1517e991f70c942ab6695960717e1388b5a383f222f614a0302915"
+    },
+    {
+      "bytes": 1447684,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/probabilities.parquet",
+      "schema_version": "1.0",
+      "sha256": "e72ee6764ef361b6ffee959d45d003563d24d48184c0ef16a34f11dd8a80257b"
+    },
+    {
+      "bytes": 2055,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/report.md",
+      "schema_version": "1.0",
+      "sha256": "4ed1de1a5c61b1e234da9255614f3af9a01cebc6a5f0e7e95c6accd6fd11dc69"
+    },
+    {
+      "bytes": 1345,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/retained_coverage.csv",
+      "schema_version": "1.0",
+      "sha256": "50068adea3b84ab7c6b343640c7ea60a53337764e21eb7b5a626a19a44f97f68"
+    },
+    {
+      "bytes": 41860,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/runtime_profile.csv",
+      "schema_version": "1.0",
+      "sha256": "42518819f09ca338d5dd492d74224640085543dbefc9b5bf6936befb2aae95bc"
+    },
+    {
+      "bytes": 12463,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/selection.csv",
+      "schema_version": "1.0",
+      "sha256": "0f81356dc5752ad4b0472ca11e0a23b900f798c85bfdcfeb119fff955906860c"
+    },
+    {
+      "bytes": 3653,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/stage_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "4042f65cce22cb6ea2bb8ec5530d60334b3c6790b1020838046ff1a088bcda34"
+    },
+    {
+      "bytes": 1515,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/transition_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "5b4b6791bf56ef130bb09fb234f06f79dbb44a50d42bce7d206e13824a3f5e79"
+    },
+    {
+      "bytes": 4,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/warnings.json",
+      "schema_version": "1.0",
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+    },
+    {
+      "bytes": 507,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/window_inference_sensitivity.csv",
+      "schema_version": "1.0",
+      "sha256": "3ba42caaa252d9cd96117682b523f11a23bea7a2f26915bfef3d1f4a4598156c"
+    },
+    {
+      "bytes": 2255,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2/window_mode_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "54c60b2445e726003e898bb6810f0c8623cf4e904aa9ad10dee43699b45ec596"
+    }
+  ],
+  "run_id": "20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2",
+  "schema_version": "1.0",
+  "source_archive": null,
+  "validation_status": "pass"
+}
