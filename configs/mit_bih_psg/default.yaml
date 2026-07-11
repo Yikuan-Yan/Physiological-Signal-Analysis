@@ -68,6 +68,8 @@ selection:
 
 annotations:
   epoch_seconds: 30
+  # Some WFDB annotations are one 250 Hz sample (0.004 s) from the 30 s grid.
+  grid_tolerance_seconds: 0.005
   sleep_stage_mapping:
     W: WAKE
     "1": N1
@@ -78,15 +80,39 @@ annotations:
   excluded_stage_tokens:
     - MT
 
-quality:
-  sample_seconds: 60
+channel_qc:
+  window_seconds: 60
+  step_seconds: 60
+  flatline_tolerance: 1.0e-9
+  flatline_min_seconds: 10
+  clipping_min_seconds: 5
+  max_missing_fraction: 0.01
+  max_flatline_fraction: 0.05
+  max_clipped_fraction: 0.01
+  min_valid_fraction: 0.95
+  max_longest_dropout_seconds: 60
+  batch_windows: 60
 
 oxygen:
+  rule_version: mit_spo2_proxy_v2
+  plausible_min_pct: 40
+  plausible_max_pct: 100
+  flatline_tolerance_pct: 0.01
+  flatline_min_seconds: 30
+  clipping_min_seconds: 10
   desaturation_drop_pct:
     - 3
     - 4
   min_desaturation_seconds: 10
+  sensitivity_min_durations_seconds:
+    - 5
+    - 10
+    - 20
   desaturation_baseline_window_seconds: 120
+  recovery_pct: 2
+  recovery_window_seconds: 120
+  refractory_seconds: 10
+  merge_gap_seconds: 5
   low_spo2_thresholds_pct:
     - 90
     - 88
@@ -96,6 +122,36 @@ event_review:
   post_seconds: 60
   max_events_per_record: 5
   plot_events_per_record: 2
+
+manual_validation_subset:
+  pre_seconds: 30
+  post_seconds: 60
+  windows:
+    - record_id: slp60
+      absolute_epoch_index: 4
+      stratum: clean_oxygen_candidate
+      review_decision: implementation_check_pass
+      reviewer_notes: SO2 is unit-confirmed and stable near 96%; respiratory traces and epoch overlay are coherent.
+    - record_id: slp66
+      absolute_epoch_index: 4
+      stratum: high_oxygen_artifact_candidate
+      review_decision: artifact_review_required
+      reviewer_notes: SO2 is plausible but step-like with large baseline shifts; retain only as an artifact-review example.
+    - record_id: slp16
+      absolute_epoch_index: 40
+      stratum: nonzero_annotation_onset
+      review_decision: implementation_check_pass
+      reviewer_notes: Sequence 14 maps to absolute epoch 40 and the overlay is correctly placed at 1200-1230 s.
+    - record_id: slp41
+      absolute_epoch_index: 0
+      stratum: low_annotation_burden_no_event
+      review_decision: implementation_check_pass
+      reviewer_notes: No respiratory event token is present; bookkeeping preserves the negative-reference window without inventing an event.
+    - record_id: slp59
+      absolute_epoch_index: 58
+      stratum: high_annotation_burden_with_oxygen
+      review_decision: implementation_check_pass_with_mask
+      reviewer_notes: Respiratory overlay is aligned; the negative SO2 block is excluded by the artifact mask and must not enter the denominator.
 
 outputs:
   manifest_csv: data/manifests/mit_bih_psg.csv
@@ -108,8 +164,12 @@ outputs:
   oxygen_artifact_review_csv: results/mit_bih_psg/pilot_oxygen_artifact_review.csv
   dataset_readiness_csv: results/mit_bih_psg/pilot_dataset_readiness.csv
   event_windows_csv: results/mit_bih_psg/pilot_event_windows.csv
+  figure_name_mapping_csv: results/mit_bih_psg/pilot_figure_name_mapping.csv
+  manual_validation_index_csv: results/mit_bih_psg/pilot_manual_validation_index.csv
+  manual_validation_samples_parquet: results/mit_bih_psg/pilot_manual_validation_samples.parquet
   event_plot_dir: figures/mit_bih_psg
   channel_quality_csv: results/mit_bih_psg/pilot_channel_quality.csv
-  clinical_indicators_csv: results/mit_bih_psg/pilot_clinical_indicators.csv
+  channel_quality_windows_csv: results/mit_bih_psg/pilot_channel_quality_windows.csv
+  exploratory_indicators_csv: results/mit_bih_psg/pilot_exploratory_indicators.csv
   report_md: reports/mit_bih_psg/pilot_respiratory_pilot.md
   dataset_decision_md: reports/mit_bih_psg/pilot_dataset_decision.md
