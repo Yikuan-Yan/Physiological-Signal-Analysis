@@ -1,0 +1,324 @@
+{
+  "code_branch": "remediation/platform-release",
+  "code_commit": "888a1b40948ce858bb4070dfb4e38c0846cfa7a7",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "command": [
+    "physio-signal-lab",
+    "run-mit-bih-psg-core",
+    "--config",
+    "configs/mit_bih_psg/default.yaml",
+    "--run-root",
+    "runs"
+  ],
+  "config_resolved_sha256": "e438bb4873f524b80533cc8a1fee870f644a6aa8ac4fcb4d4b5ffe88ec483629",
+  "config_source": {
+    "bytes": 5372,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/configs/mit_bih_psg/default.yaml",
+    "sha256": "29093352a5516950c024050a983ae7eb873bc9fd1b1bdd8f74d908af84c52325"
+  },
+  "created_at_utc": "2026-07-11T03:00:31+00:00",
+  "dataset_tag": "mit-bih-psg-exploratory-proxy-v2",
+  "dependency_lock": {
+    "bytes": 432809,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/uv.lock",
+    "sha256": "eec4b5318b1ce2b4f33fb8f1c5513ab7baa8d46646d0f33546bae17975c87583"
+  },
+  "input_manifest": {
+    "bytes": 21360,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/data/manifests/mit_bih_psg.csv",
+    "sha256": "bc0d2bac7e0d95e18ea91b683de168e94cce4fda8eff0e17e8f69233ceda70d4"
+  },
+  "model_artifacts": [],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_executable": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/.venv/Scripts/python.exe",
+  "python_version": "3.12.13",
+  "result_artifacts": [
+    {
+      "bytes": 2174238,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/annotation_epochs.csv",
+      "schema_version": "1.0",
+      "sha256": "d260b455f5844d8f845dc3891521980c16be7a5a232242b7294a84a420cdbf84"
+    },
+    {
+      "bytes": 28450,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/channel_quality_summary.csv",
+      "schema_version": "1.0",
+      "sha256": "7b98f95febaaf089ce6890eca9193960ccc11435c1fe5010ef63b14b850208b4"
+    },
+    {
+      "bytes": 8062785,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/channel_quality_windows.csv",
+      "schema_version": "1.0",
+      "sha256": "bf72a3bb19510d00a341dc22f17b1e2861f3c123b40d20812f9cc5ef319b4b37"
+    },
+    {
+      "bytes": 837,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/dataset_decision.md",
+      "schema_version": "1.0",
+      "sha256": "e82cb30700f27dde1fbb8a9b5ad59aec9c1abc7b7337af194a5cade86db922c2"
+    },
+    {
+      "bytes": 8659,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/dataset_readiness.csv",
+      "schema_version": "1.0",
+      "sha256": "b7fa72038b4b72b7cd94ab462c42fe6a7246e25427ef8959c2237ccf8885c968"
+    },
+    {
+      "bytes": 42513,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/event_windows.csv",
+      "schema_version": "1.0",
+      "sha256": "e44a5cf346ecc367561c6c9ab877286e5233e246b4e621cf346852f6bff44d87"
+    },
+    {
+      "bytes": 24777,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/exploratory_indicators.csv",
+      "schema_version": "1.0",
+      "sha256": "2cef8dd07e89ac5f8355a8c2a9908bb54ccf162174af8bdce4670f175970a0b7"
+    },
+    {
+      "bytes": 6391,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figure_name_mapping.csv",
+      "schema_version": "1.0",
+      "sha256": "5a074d95ee13c3c3c6ec064ad845dce92ee28f179d1dc7ba43f4fe7e7af45e12"
+    },
+    {
+      "bytes": 53641,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp01a_absolute_epoch_0012.png",
+      "schema_version": "1.0",
+      "sha256": "d639899fba6280cb2359b62ea910c1f2ca7b6a637d91729c4af29bea6f329f17"
+    },
+    {
+      "bytes": 69150,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp01a_absolute_epoch_0013.png",
+      "schema_version": "1.0",
+      "sha256": "78818d065c86dfcb0f20c9caff9acb73018275153721b5da6fdf525266046668"
+    },
+    {
+      "bytes": 63270,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp01b_absolute_epoch_0145.png",
+      "schema_version": "1.0",
+      "sha256": "0cfe828297fca9bc0e0f7b17365d20a2405372fd7360140e488ff3c216f973ec"
+    },
+    {
+      "bytes": 63313,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp01b_absolute_epoch_0147.png",
+      "schema_version": "1.0",
+      "sha256": "241d4403d57d6bd2e24eba2b44664d3304afa04765b433c56b3e4a6ea1ed495f"
+    },
+    {
+      "bytes": 51598,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp02a_absolute_epoch_0008.png",
+      "schema_version": "1.0",
+      "sha256": "eb204160c9154aed44f06f3bc3af05117dc3822e5f01efb4252fab775909c889"
+    },
+    {
+      "bytes": 66153,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp02a_absolute_epoch_0009.png",
+      "schema_version": "1.0",
+      "sha256": "4f68daebe515f153633c026b934b61a57658abc77c3191f8c66a95ac78842281"
+    },
+    {
+      "bytes": 63041,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp02b_absolute_epoch_0055.png",
+      "schema_version": "1.0",
+      "sha256": "e9d072b0eea303f69f078f3bca7c7954dd8adbdadcd6525905c843661765a502"
+    },
+    {
+      "bytes": 66952,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp02b_absolute_epoch_0067.png",
+      "schema_version": "1.0",
+      "sha256": "ae8088f6dbb4d84f4a8d96e21a4eef070e5c1687da59b802deae991cd7bb1adf"
+    },
+    {
+      "bytes": 65402,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp03_absolute_epoch_0000.png",
+      "schema_version": "1.0",
+      "sha256": "3bc704b7b7811ae96a1f9ca1582f77f0c423c09901a8ec65e73780cfa3380da6"
+    },
+    {
+      "bytes": 67472,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp03_absolute_epoch_0001.png",
+      "schema_version": "1.0",
+      "sha256": "f675f5c0aef11e3536a9b533ce68401910b910fc8afd53cb3ced4a10dc1419bf"
+    },
+    {
+      "bytes": 61912,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp04_absolute_epoch_0001.png",
+      "schema_version": "1.0",
+      "sha256": "293aa7b74bb91b5c1cacd22326376c0249a568a7dd5686802e2485a1805417be"
+    },
+    {
+      "bytes": 61557,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp04_absolute_epoch_0002.png",
+      "schema_version": "1.0",
+      "sha256": "0a962e7fefa88486cb682ef74ca7e9bb67d0ae969763b7c3c054b7a740c0de98"
+    },
+    {
+      "bytes": 78951,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp14_absolute_epoch_0022.png",
+      "schema_version": "1.0",
+      "sha256": "e396fcda462f3999f79b4fe213d6110b8dbd2087713bead3639a43da14855574"
+    },
+    {
+      "bytes": 79606,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp14_absolute_epoch_0023.png",
+      "schema_version": "1.0",
+      "sha256": "106138e3ab606f59366911fea92d3b9b71c8cc909da166731d5a30818b262b5e"
+    },
+    {
+      "bytes": 64604,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp16_absolute_epoch_0040.png",
+      "schema_version": "1.0",
+      "sha256": "f8e78ba8d4a362f13daac5879cdacc5315a4b0ddab320558c99315d5f9c6bb84"
+    },
+    {
+      "bytes": 64343,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp16_absolute_epoch_0043.png",
+      "schema_version": "1.0",
+      "sha256": "a6a6e0f3a6ecf76fbe7b132f053f9ba675a0e0f9586c17d153470988accdeb40"
+    },
+    {
+      "bytes": 104875,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp32_absolute_epoch_0094.png",
+      "schema_version": "1.0",
+      "sha256": "b8acf62126de98b0182542d9a018081fb990ad8639cb0f01067855a964076197"
+    },
+    {
+      "bytes": 106965,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp32_absolute_epoch_0095.png",
+      "schema_version": "1.0",
+      "sha256": "499dcad00634b0fad475a8215d61a4ba3a832c441034ed7839a666e5ea5f19e6"
+    },
+    {
+      "bytes": 105110,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp37_absolute_epoch_0003.png",
+      "schema_version": "1.0",
+      "sha256": "434624c9c49710dfaef7420b161bb8595ce1b0df5228d22b856fa9c9ff9a3d62"
+    },
+    {
+      "bytes": 102251,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp37_absolute_epoch_0004.png",
+      "schema_version": "1.0",
+      "sha256": "dcf150edba22bcb63c74e653b7c0997e8037f8e03035a926d30b68759805929e"
+    },
+    {
+      "bytes": 130357,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp48_absolute_epoch_0012.png",
+      "schema_version": "1.0",
+      "sha256": "acf315f3dd404711fb4745a1aafd73b14e287e9b95b409334d013ae40020bf58"
+    },
+    {
+      "bytes": 113224,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp48_absolute_epoch_0014.png",
+      "schema_version": "1.0",
+      "sha256": "7e34392bbbf05846dd16a696275ec807e4c265d297439acc9126a9aab6bb9ce8"
+    },
+    {
+      "bytes": 148679,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp59_absolute_epoch_0058.png",
+      "schema_version": "1.0",
+      "sha256": "b344ece10a72c1c889a0077c5443529c0d483ee35044ce4e86815dbcac37e16d"
+    },
+    {
+      "bytes": 142452,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp59_absolute_epoch_0060.png",
+      "schema_version": "1.0",
+      "sha256": "869cb5e7937bf26f8c962746481520d350077f0c0f5dcadcf0273c600a79f114"
+    },
+    {
+      "bytes": 154704,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp60_absolute_epoch_0004.png",
+      "schema_version": "1.0",
+      "sha256": "7e55c029ab0891905d9791e0067112525c5721670e1d4b6b54a959453f06d37e"
+    },
+    {
+      "bytes": 137594,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp60_absolute_epoch_0007.png",
+      "schema_version": "1.0",
+      "sha256": "1d34fb84ab08d673c9459d5d62592af228ba72ceee0fb2abaf957e4fb727f72f"
+    },
+    {
+      "bytes": 95319,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp61_absolute_epoch_0039.png",
+      "schema_version": "1.0",
+      "sha256": "23d84ad4c734c6bee3a896f3098ca9e711784a08491482db9b6f516ecbad8b60"
+    },
+    {
+      "bytes": 95451,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp61_absolute_epoch_0040.png",
+      "schema_version": "1.0",
+      "sha256": "22ea4d76b28818375d3f2cefcb5722751ab593f3e1da0fc5dac5aeb1569ac992"
+    },
+    {
+      "bytes": 147490,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp66_absolute_epoch_0004.png",
+      "schema_version": "1.0",
+      "sha256": "f2fc3a6143c9d81eb8b525b879a1a510ef2e8a98ce07aa66f482c333b82886de"
+    },
+    {
+      "bytes": 135206,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp66_absolute_epoch_0005.png",
+      "schema_version": "1.0",
+      "sha256": "085c9f1fbd521bd0d7d79bd0e77b6fb01d65f466b61dae2815b32e23f4e45081"
+    },
+    {
+      "bytes": 168052,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp67x_absolute_epoch_0000.png",
+      "schema_version": "1.0",
+      "sha256": "91a0ae99cbbe6d2b6d38b0e9d37c869b1ac9ff189de02fc771d8d19020ee3681"
+    },
+    {
+      "bytes": 151565,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/figures/slp67x_absolute_epoch_0004.png",
+      "schema_version": "1.0",
+      "sha256": "2d3073eee4c7ec2c7fef73073317e04bb9d0b24408c031c5cc17ac33142ae24d"
+    },
+    {
+      "bytes": 1909,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/manual_validation_index.csv",
+      "schema_version": "1.0",
+      "sha256": "48e7bd51ce4f8d0d0b17430fed8788bfc136146915e35b0a72152af155cba972"
+    },
+    {
+      "bytes": 2476213,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/manual_validation_samples.parquet",
+      "schema_version": "1.0",
+      "sha256": "62cb8f1c63c53de15d86c5d88ad416f9c1e715f68ecd78f913081e151f132597"
+    },
+    {
+      "bytes": 5182,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/oxygen_artifact_review.csv",
+      "schema_version": "1.0",
+      "sha256": "8d308649e6524bda1bcc8605f1ef17b40923e48adadfc4013479f503a4f2e899"
+    },
+    {
+      "bytes": 10615,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/oxygen_proxy_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "322f72dc277b37bb94c6e7983272f4562c2baa3c0790a76e2659e03e5fd63bd4"
+    },
+    {
+      "bytes": 16847,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/report.md",
+      "schema_version": "1.0",
+      "sha256": "c7e9821a6c2ebe8bc01f5b8c08b30090937b8d9f7537da84b96c460dd337166b"
+    },
+    {
+      "bytes": 9461,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/respiratory_metrics.csv",
+      "schema_version": "1.0",
+      "sha256": "44e3991d06a6eaa44ec5fed12f01401223c170d819df761d771fa64288be2a44"
+    },
+    {
+      "bytes": 7756,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2/source_comparison.csv",
+      "schema_version": "1.0",
+      "sha256": "f1274c626891b93458ecf64ab46c67abac522419e1775061ae9e9aac3c55c27c"
+    }
+  ],
+  "run_id": "20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2",
+  "schema_version": "1.0",
+  "source_archive": null,
+  "validation_status": "pass"
+}
