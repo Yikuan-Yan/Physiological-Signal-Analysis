@@ -27,6 +27,7 @@ def test_reference_intervals_mark_non_normal_symbols():
         valid_rr_max_ms=2000,
     )
     assert len(intervals) == 8709
+    assert (intervals["right_beat_index"] - intervals["left_beat_index"] == 1).all()
     assert intervals["is_nn"].sum() < len(intervals)
     excluded = intervals[~intervals["is_nn"]]
     assert set(excluded["exclusion_reason"]) == {"non_normal_endpoint"}

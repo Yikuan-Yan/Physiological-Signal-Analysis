@@ -17,7 +17,7 @@ def test_record_summary_and_bootstrap_uncertainty_are_deterministic():
             "mean_nn_ms": [1000.0, 1020.0, 900.0, 920.0],
             "sdnn_ms": [20.0, 22.0, 30.0, 32.0],
             "rmssd_ms": [10.0, 12.0, 40.0, 42.0],
-            "pnn50": [0.0, 0.1, 0.2, 0.3],
+            "pnn50_fraction": [0.0, 0.1, 0.2, 0.3],
         }
     )
     frequency = pd.DataFrame(

@@ -118,3 +118,25 @@ def test_committed_baseline_manifest_has_complete_identity_fields():
     assert manifest["code_dirty"] is False
     assert manifest["validation_status"] == "pass"
     assert len(manifest["result_artifacts"]) >= 3
+
+
+def test_committed_hrv_topology_audit_manifest_and_results_are_consistent():
+    run_dir = Path(
+        "runs/20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit/"
+    )
+    path = run_dir / "run_manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+
+    expected = build_run_id(
+        created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
+        code_commit=manifest["code_commit"],
+        config_sha256=manifest["config_source"]["sha256"],
+        dataset_tag=manifest["dataset_tag"],
+    )
+    assert manifest["run_id"] == expected
+    assert manifest["code_dirty"] is False
+    assert manifest["validation_status"] == "pass"
+    for artifact in manifest["result_artifacts"]:
+        artifact_path = run_dir / Path(artifact["path"]).name
+        assert artifact_path.stat().st_size == artifact["bytes"]
+        assert sha256_file(artifact_path) == artifact["sha256"]

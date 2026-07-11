@@ -1,0 +1,25 @@
+{
+  "boundary_assignment_changes": 5,
+  "false_successive_pairs_old_max_per_window": 62,
+  "false_successive_pairs_old_total": 1644,
+  "new_successive_pairs_total": 278127,
+  "old_successive_pairs_total": 279771,
+  "pnn50_fraction_delta_new_minus_old": {
+    "max": 0.02472527472527472,
+    "max_absolute": 0.061111111111111116,
+    "median": 0.0,
+    "min": -0.061111111111111116
+  },
+  "records": 40,
+  "rmssd_delta_new_minus_old_ms": {
+    "max": 43.261544817684324,
+    "max_absolute": 43.261544817684324,
+    "median": 0.0,
+    "min": -26.483928804561423
+  },
+  "rows": 285494,
+  "source": "results/hrv/rr_nn/reference_intervals.csv",
+  "window_seconds": 300.0,
+  "windows": 977,
+  "windows_with_false_successive_pairs_old": 324
+}
