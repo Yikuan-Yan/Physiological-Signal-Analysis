@@ -320,16 +320,16 @@ def _assert_report_inputs_not_invalidated(
     if not registry_path:
         raise RuntimeError("HRV report requires provenance.artifact_status_registry")
     registry = load_artifact_registry(registry_path)
-    invalidated: list[str] = []
+    nonvalid: list[str] = []
     for output_path in config["outputs"].values():
         group = artifact_group_for_path(output_path, registry)
-        if group is not None and str(group["status"]) == "invalidated":
-            invalidated.append(str(output_path))
-    if invalidated:
+        if group is not None and str(group["status"]) != "valid":
+            nonvalid.append(str(output_path))
+    if nonvalid:
         raise RuntimeError(
             "HRV report inputs are invalidated legacy artifacts. "
             "Use explicit legacy-comparison mode only for historical review: "
-            f"{sorted(invalidated)}"
+            f"{sorted(nonvalid)}"
         )
 
 
