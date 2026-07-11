@@ -310,10 +310,12 @@ HRV 标准背景可参考 [1996 HRV Task Force statement](https://doi.org/10.116
 
 [`features/hrv_frequency.py`](../../src/physio_signal_lab/features/hrv_frequency.py) 同时实现两条路线。
 
+Policy `2.0` 先按原始 interval adjacency 切分连续 NN segments。Excluded interval、index 断裂、timestamp gap、overlap/non-monotonic timestamp 或 correction boundary 都不能被插值跨越。每个 nominal 300 s window 只选择最长连续 segment；primary gate 要求 selected duration 至少 240 s、至少 150 个 NN intervals、accepted bridge gap 为 0。Welch 和 Lomb 必须使用完全相同的 selected segment。
+
 **Welch：**
 
 - 对 irregular NN series 做 linear interpolation 到 4 Hz；
-- `nperseg = 64 s × 4 Hz`，受实际 window length 限制；
+- `nperseg = 120 s × 4 Hz`，受实际 selected segment length 限制；
 - overlap 为 50%；
 - `detrend="constant"`、`scaling="density"`；
 - LF `[0.04, 0.15)` Hz，HF `[0.15, 0.40)` Hz；
@@ -329,6 +331,8 @@ SciPy 对 [Welch method](https://docs.scipy.org/doc/scipy/reference/generated/sc
 - 对 normalized periodogram 积分。
 
 SciPy 的 [Lomb–Scargle](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.lombscargle.html) 面向 uneven temporal sampling。这里的 Lomb LF/HF outputs 标为 `_norm`，不能和 Welch 的 absolute `ms²` power 直接做数值差；仓库主要比较 LF/HF ratio，并计算 `lomb_ratio - welch_ratio`。
+
+每个 frequency window 输出 nominal/observed/selected duration、coverage、gap/segment burden、明确的 `frequency_valid` 与 `frequency_invalid_reason`。重复或非单调 timestamps、频率分辨率不足、非有限 power 和非正 HF denominator 均 fail closed。`run-ecg-core` 只接受 clean worktree，并先写入 `.pending` 目录，全部成功后 atomic rename 为 `runs/<run_id>/`；分析表共享 `run_id` 和 `config_sha256`。
 
 ### 6.7 Artifact sensitivity
 

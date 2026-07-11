@@ -19,7 +19,7 @@ class FrequencyHrv:
     lf_hf_ratio_delta: float
 
 
-def _finite_sorted_series(
+def _validated_series(
     time_s: np.ndarray,
     interval_ms: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -29,16 +29,12 @@ def _finite_sorted_series(
         raise ValueError("time_s and interval_ms must be one-dimensional")
     if t.shape != y.shape:
         raise ValueError("time_s and interval_ms must have the same shape")
-    mask = np.isfinite(t) & np.isfinite(y)
-    t = t[mask]
-    y = y[mask]
-    if t.size > 1:
-        order = np.argsort(t)
-        t = t[order]
-        y = y[order]
-        keep = np.concatenate([[True], np.diff(t) > 0])
-        t = t[keep]
-        y = y[keep]
+    if not np.isfinite(t).all() or not np.isfinite(y).all():
+        raise ValueError("time_s and interval_ms must be finite")
+    if np.any(y <= 0):
+        raise ValueError("interval_ms must be positive")
+    if t.size > 1 and np.any(np.diff(t) <= 0):
+        raise ValueError("time_s must be strictly increasing")
     return t, y
 
 
@@ -57,15 +53,75 @@ def _nan_frequency_hrv(n_intervals: int, duration_seconds: float) -> FrequencyHr
 
 
 def band_power(frequency_hz: np.ndarray, power: np.ndarray, band: tuple[float, float]) -> float:
+    frequency = np.asarray(frequency_hz, dtype=np.float64)
+    values = np.asarray(power, dtype=np.float64)
+    if frequency.ndim != 1 or values.ndim != 1 or frequency.shape != values.shape:
+        raise ValueError("frequency_hz and power must be matching one-dimensional arrays")
+    if not np.isfinite(frequency).all() or not np.isfinite(values).all():
+        raise ValueError("frequency_hz and power must be finite")
+    if frequency.size > 1 and np.any(np.diff(frequency) <= 0):
+        raise ValueError("frequency_hz must be strictly increasing")
+    if np.any(values < 0):
+        raise ValueError("power must be non-negative")
     lo, hi = band
-    mask = (frequency_hz >= lo) & (frequency_hz < hi)
+    if not np.isfinite(lo) or not np.isfinite(hi) or lo < 0 or hi <= lo:
+        raise ValueError("band bounds must be finite and increasing")
+    mask = (frequency >= lo) & (frequency < hi)
     if int(mask.sum()) < 2:
         return float("nan")
-    return float(np.trapezoid(power[mask], frequency_hz[mask]))
+    return float(np.trapezoid(values[mask], frequency[mask]))
 
 
 def _ratio(numerator: float, denominator: float) -> float:
     return numerator / denominator if np.isfinite(denominator) and denominator > 0 else np.nan
+
+
+def frequency_resolution_sufficient(
+    time_s: np.ndarray,
+    *,
+    interpolation_hz: float,
+    nperseg_seconds: float,
+    lomb_frequency_grid_hz: np.ndarray,
+    lf_band: tuple[float, float],
+    hf_band: tuple[float, float],
+) -> bool:
+    times = np.asarray(time_s, dtype=np.float64)
+    if times.ndim != 1 or times.size < 3 or not np.isfinite(times).all():
+        return False
+    if np.any(np.diff(times) <= 0):
+        return False
+    if not np.isfinite(interpolation_hz) or interpolation_hz <= 0:
+        return False
+    if not np.isfinite(nperseg_seconds) or nperseg_seconds <= 0:
+        return False
+    dt = 1.0 / interpolation_hz
+    uniform_size = np.arange(times[0], times[-1] + dt / 2.0, dt).size
+    nperseg = min(max(4, int(round(nperseg_seconds * interpolation_hz))), uniform_size)
+    welch_grid = np.fft.rfftfreq(nperseg, d=dt)
+    lomb_grid = np.asarray(lomb_frequency_grid_hz, dtype=np.float64)
+    if (
+        lomb_grid.ndim != 1
+        or lomb_grid.size < 3
+        or not np.isfinite(lomb_grid).all()
+        or np.any(lomb_grid <= 0)
+        or np.any(np.diff(lomb_grid) <= 0)
+    ):
+        return False
+    if any(
+        not np.isfinite(bound)
+        for band in (lf_band, hf_band)
+        for bound in band
+    ):
+        return False
+
+    def has_band_points(grid: np.ndarray, band: tuple[float, float]) -> bool:
+        return int(np.count_nonzero((grid >= band[0]) & (grid < band[1]))) >= 2
+
+    return all(
+        has_band_points(grid, band)
+        for grid in (welch_grid, lomb_grid)
+        for band in (lf_band, hf_band)
+    )
 
 
 def welch_band_powers(
@@ -77,8 +133,12 @@ def welch_band_powers(
     lf_band: tuple[float, float],
     hf_band: tuple[float, float],
 ) -> tuple[float, float, float]:
-    t, y = _finite_sorted_series(time_s, interval_ms)
-    if t.size < 3 or interpolation_hz <= 0:
+    t, y = _validated_series(time_s, interval_ms)
+    if not np.isfinite(interpolation_hz) or interpolation_hz <= 0:
+        raise ValueError("interpolation_hz must be finite and positive")
+    if not np.isfinite(nperseg_seconds) or nperseg_seconds <= 0:
+        raise ValueError("nperseg_seconds must be finite and positive")
+    if t.size < 3:
         return np.nan, np.nan, np.nan
 
     dt = 1.0 / interpolation_hz
@@ -110,12 +170,18 @@ def lomb_band_powers(
     lf_band: tuple[float, float],
     hf_band: tuple[float, float],
 ) -> tuple[float, float, float]:
-    t, y = _finite_sorted_series(time_s, interval_ms)
+    t, y = _validated_series(time_s, interval_ms)
     grid = np.asarray(frequency_grid_hz, dtype=np.float64)
-    if t.size < 3 or grid.ndim != 1 or grid.size < 3:
+    if grid.ndim != 1 or grid.size < 3:
+        raise ValueError("frequency_grid_hz must be one-dimensional with at least 3 points")
+    if not np.isfinite(grid).all() or np.any(grid <= 0) or np.any(np.diff(grid) <= 0):
+        raise ValueError("frequency_grid_hz must be finite, positive, and increasing")
+    if t.size < 3:
         return np.nan, np.nan, np.nan
     t = t - t[0]
     y = y - np.mean(y)
+    if np.all(y == 0):
+        return np.nan, np.nan, np.nan
     angular = 2.0 * np.pi * grid
     power = signal.lombscargle(
         t,
@@ -140,7 +206,9 @@ def frequency_domain_hrv(
     lomb_frequency_grid_hz: np.ndarray,
     min_nn_intervals: int,
 ) -> FrequencyHrv:
-    t, y = _finite_sorted_series(time_s, interval_ms)
+    if not isinstance(min_nn_intervals, (int, np.integer)) or min_nn_intervals <= 0:
+        raise ValueError("min_nn_intervals must be a positive integer")
+    t, y = _validated_series(time_s, interval_ms)
     duration = float(t[-1] - t[0]) if t.size >= 2 else 0.0
     if y.size < min_nn_intervals:
         return _nan_frequency_hrv(int(y.size), duration)

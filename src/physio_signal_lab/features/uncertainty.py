@@ -24,9 +24,13 @@ def record_summary(
     metrics: list[str] | None = None,
 ) -> pd.DataFrame:
     metrics = metrics or DEFAULT_METRICS
+    merge_keys = ["record_id", "cohort", "age", "sex", "window_index"]
+    for identity_column in ["run_id", "config_sha256"]:
+        if identity_column in window_metrics and identity_column in frequency_metrics:
+            merge_keys.append(identity_column)
     merged = window_metrics.merge(
         frequency_metrics,
-        on=["record_id", "cohort", "age", "sex", "window_index"],
+        on=merge_keys,
         how="left",
     )
     rows = []

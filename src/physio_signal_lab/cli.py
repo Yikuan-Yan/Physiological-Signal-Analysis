@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 import argparse
+import copy
+import json
 import sys
 
 import numpy as np
+import pandas as pd
 
 from physio_signal_lab.config import load_config
 from physio_signal_lab.evaluation.artifacts import (
@@ -34,6 +37,11 @@ from physio_signal_lab.manifest import validate_manifest
 from physio_signal_lab.package_archive import (
     build_no_raw_data_archive,
     verify_no_raw_data_archive,
+)
+from physio_signal_lab.provenance import (
+    build_run_manifest,
+    canonical_json_sha256,
+    sha256_file,
 )
 from physio_signal_lab.release import build_release_bundle
 from physio_signal_lab.reporting import write_hrv_core_report
@@ -72,6 +80,24 @@ def _ensure_parent(path: str | Path) -> Path:
     return out
 
 
+def _outputs_for(args: argparse.Namespace, config: dict) -> dict:
+    override = getattr(args, "outputs_override", None)
+    return override if override is not None else config["outputs"]
+
+
+def _attach_run_identity(
+    frame: pd.DataFrame,
+    args: argparse.Namespace,
+) -> pd.DataFrame:
+    identity = getattr(args, "run_identity", None)
+    if identity is None:
+        return frame
+    enriched = frame.copy()
+    enriched["run_id"] = str(identity["run_id"])
+    enriched["config_sha256"] = str(identity["config_sha256"])
+    return enriched
+
+
 def validate_data(args: argparse.Namespace) -> int:
     result = validate_manifest(args.manifest)
     print(f"rows={result.row_count}")
@@ -90,8 +116,10 @@ def inventory_fantasia(args: argparse.Namespace) -> int:
     records = _record_ids(config, args.records)
     raw_dir = config["dataset"]["raw_dir"]
     channel = config["ecg"]["channel_name"]
-    out = _ensure_parent(args.out or config["outputs"]["inventory_csv"])
+    outputs = _outputs_for(args, config)
+    out = _ensure_parent(args.out or outputs["inventory_csv"])
     inventory = build_inventory(records, raw_dir, ecg_channel=channel)
+    inventory = _attach_run_identity(inventory, args)
     inventory.to_csv(out, index=False)
     print(f"wrote {out} rows={len(inventory)}")
     return 0
@@ -103,7 +131,7 @@ def benchmark_peaks(args: argparse.Namespace) -> int:
     raw_dir = config["dataset"]["raw_dir"]
     ecg_config = config["ecg"]
     benchmark_config = config["benchmark"]
-    outputs = config["outputs"]
+    outputs = _outputs_for(args, config)
     out = _ensure_parent(args.out or outputs["peak_benchmark_csv"])
     plot_count = args.failure_plot_count
     if plot_count is None:
@@ -118,8 +146,10 @@ def benchmark_peaks(args: argparse.Namespace) -> int:
         peak_method=ecg_config["detector"]["peak_method"],
         failure_plot_count=plot_count,
         failure_window_seconds=float(benchmark_config["failure_window_seconds"]),
-        failure_plot_dir=outputs["failure_plot_dir"],
+        failure_plot_dir=getattr(args, "failure_plot_dir", None)
+        or outputs["failure_plot_dir"],
     )
+    metrics = _attach_run_identity(metrics, args)
     metrics.to_csv(out, index=False)
     print(f"wrote {out} rows={len(metrics)}")
     return 0
@@ -131,7 +161,7 @@ def run_rr_artifacts(args: argparse.Namespace) -> int:
     raw_dir = config["dataset"]["raw_dir"]
     rr_config = config["rr_nn"]
     artifact_config = config["artifact_experiment"]
-    outputs = config["outputs"]
+    outputs = _outputs_for(args, config)
 
     intervals = build_reference_intervals(
         records,
@@ -140,6 +170,7 @@ def run_rr_artifacts(args: argparse.Namespace) -> int:
         valid_rr_min_ms=float(rr_config["valid_rr_ms"]["min"]),
         valid_rr_max_ms=float(rr_config["valid_rr_ms"]["max"]),
     )
+    intervals = _attach_run_identity(intervals, args)
     intervals_out = _ensure_parent(outputs["reference_intervals_csv"])
     intervals.to_csv(intervals_out, index=False)
     print(f"wrote {intervals_out} rows={len(intervals)}")
@@ -148,6 +179,7 @@ def run_rr_artifacts(args: argparse.Namespace) -> int:
         intervals,
         window_seconds=float(rr_config["window_seconds"]),
     )
+    windows = _attach_run_identity(windows, args)
     windows_out = _ensure_parent(outputs["window_metrics_csv"])
     windows.to_csv(windows_out, index=False)
     print(f"wrote {windows_out} rows={len(windows)}")
@@ -162,11 +194,13 @@ def run_rr_artifacts(args: argparse.Namespace) -> int:
         jitter_ms=float(artifact_config["jitter_ms"]),
         ectopic_shift_fraction=float(artifact_config["ectopic_shift_fraction"]),
     )
+    sensitivity = _attach_run_identity(sensitivity, args)
     sensitivity_out = _ensure_parent(outputs["artifact_sensitivity_csv"])
     sensitivity.to_csv(sensitivity_out, index=False)
     print(f"wrote {sensitivity_out} rows={len(sensitivity)}")
 
     summary = summarize_artifact_experiment(sensitivity)
+    summary = _attach_run_identity(summary, args)
     summary_out = _ensure_parent(outputs["artifact_summary_csv"])
     summary.to_csv(summary_out, index=False)
     print(f"wrote {summary_out} rows={len(summary)}")
@@ -180,7 +214,7 @@ def run_frequency_hrv(args: argparse.Namespace) -> int:
     rr_config = config["rr_nn"]
     freq_config = config["hrv_frequency"]
     uncertainty_config = config["uncertainty"]
-    outputs = config["outputs"]
+    outputs = _outputs_for(args, config)
 
     intervals = build_reference_intervals(
         records,
@@ -209,12 +243,20 @@ def run_frequency_hrv(args: argparse.Namespace) -> int:
         hf_band=(float(bands["hf"][0]), float(bands["hf"][1])),
         lomb_frequency_grid_hz=frequency_grid,
         min_nn_intervals=int(freq_config["min_nn_intervals"]),
+        min_selected_segment_duration_s=float(
+            freq_config["min_selected_segment_duration_s"]
+        ),
+        max_bridge_gap_s=float(freq_config["max_bridge_gap_s"]),
+        policy_version=str(freq_config["policy_version"]),
+        segment_policy=str(freq_config["segment_policy"]),
     )
+    frequency = _attach_run_identity(frequency, args)
     frequency_out = _ensure_parent(outputs["frequency_window_metrics_csv"])
     frequency.to_csv(frequency_out, index=False)
     print(f"wrote {frequency_out} rows={len(frequency)}")
 
     records_summary = record_summary(windows, frequency)
+    records_summary = _attach_run_identity(records_summary, args)
     summary_out = _ensure_parent(outputs["hrv_record_summary_csv"])
     records_summary.to_csv(summary_out, index=False)
     print(f"wrote {summary_out} rows={len(records_summary)}")
@@ -225,6 +267,7 @@ def run_frequency_hrv(args: argparse.Namespace) -> int:
         iterations=int(uncertainty_config["bootstrap_iterations"]),
         ci=float(uncertainty_config["ci"]),
     )
+    uncertainty = _attach_run_identity(uncertainty, args)
     uncertainty_out = _ensure_parent(outputs["hrv_uncertainty_csv"])
     uncertainty.to_csv(uncertainty_out, index=False)
     print(f"wrote {uncertainty_out} rows={len(uncertainty)}")
@@ -458,37 +501,143 @@ def run_ecg_core(args: argparse.Namespace) -> int:
         print("manifest validation failed", file=sys.stderr)
         return 1
 
+    run_manifest = build_run_manifest(
+        command=[
+            "physio-signal-lab",
+            "run-ecg-core",
+            "--config",
+            str(args.config),
+            "--run-root",
+            str(args.run_root),
+            *(["--records", str(args.records)] if args.records else []),
+        ],
+        config_source_path=args.config,
+        input_manifest_path=manifest,
+        dataset_tag="fantasia-hrv-core-v2",
+    )
+    if run_manifest["code_dirty"]:
+        raise RuntimeError(
+            "Controlled ECG core runs require a clean git worktree; "
+            f"found: {run_manifest['code_status_porcelain']}"
+        )
+    run_id = str(run_manifest["run_id"])
+    run_root = Path(args.run_root)
+    final_dir = run_root / run_id
+    pending_dir = run_root / f".{run_id}.pending"
+    if final_dir.exists() or pending_dir.exists():
+        raise FileExistsError(f"Run directory already exists: {final_dir}")
+    pending_dir.mkdir(parents=True)
+    outputs = {
+        "inventory_csv": str(pending_dir / "data_quality" / "fantasia_inventory.csv"),
+        "peak_benchmark_csv": str(
+            pending_dir / "peak_benchmark" / "peak_benchmark_by_record.csv"
+        ),
+        "failure_plot_dir": str(pending_dir / "peak_benchmark" / "failure_plots"),
+        "reference_intervals_csv": str(
+            pending_dir / "rr_nn" / "reference_intervals.csv"
+        ),
+        "window_metrics_csv": str(pending_dir / "rr_nn" / "window_metrics.csv"),
+        "artifact_sensitivity_csv": str(
+            pending_dir / "artifacts" / "artifact_sensitivity.csv"
+        ),
+        "artifact_summary_csv": str(
+            pending_dir / "artifacts" / "artifact_summary.csv"
+        ),
+        "frequency_window_metrics_csv": str(
+            pending_dir / "frequency" / "frequency_window_metrics.csv"
+        ),
+        "hrv_record_summary_csv": str(
+            pending_dir / "frequency" / "hrv_record_summary.csv"
+        ),
+        "hrv_uncertainty_csv": str(
+            pending_dir / "frequency" / "hrv_uncertainty.csv"
+        ),
+        "hrv_core_report_md": str(pending_dir / "reports" / "hrv_core_report.md"),
+    }
+    run_config = copy.deepcopy(config)
+    run_config["outputs"] = outputs
+    identity = {
+        "run_id": run_id,
+        "config_sha256": run_manifest["config_source"]["sha256"],
+    }
     records_arg = args.records
     inventory_args = argparse.Namespace(
         config=args.config,
         records=records_arg,
-        out=config["outputs"]["inventory_csv"],
+        out=outputs["inventory_csv"],
+        outputs_override=outputs,
+        run_identity=identity,
     )
     benchmark_args = argparse.Namespace(
         config=args.config,
         records=records_arg,
-        out=config["outputs"]["peak_benchmark_csv"],
+        out=outputs["peak_benchmark_csv"],
         failure_plot_count=None,
+        failure_plot_dir=outputs["failure_plot_dir"],
+        outputs_override=outputs,
+        run_identity=identity,
     )
     rr_artifact_args = argparse.Namespace(
         config=args.config,
         records=records_arg,
+        outputs_override=outputs,
+        run_identity=identity,
     )
     frequency_args = argparse.Namespace(
         config=args.config,
         records=records_arg,
+        outputs_override=outputs,
+        run_identity=identity,
     )
     inventory_fantasia(inventory_args)
     benchmark_peaks(benchmark_args)
     run_rr_artifacts(rr_artifact_args)
     run_frequency_hrv(frequency_args)
-    report_args = argparse.Namespace(
-        config=args.config,
-        report="hrv-core",
-        out=config["outputs"]["hrv_core_report_md"],
+    report_path = write_hrv_core_report(
+        run_config,
+        outputs["hrv_core_report_md"],
         allow_legacy_invalidated=False,
     )
-    build_report(report_args)
+    report_text = Path(report_path).read_text(encoding="utf-8")
+    if "**Decision:** pass " not in report_text:
+        raise RuntimeError(f"HRV report gates did not pass: {report_path}")
+    validation_path = pending_dir / "validation.json"
+    validation_path.write_text(
+        json.dumps(
+            {
+                "status": "pass",
+                "manifest_rows": result.row_count,
+                "manifest_records": result.record_count,
+                "checked_files": result.checked_file_count,
+                "report": Path(report_path).relative_to(pending_dir).as_posix(),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    run_manifest["config_resolved_sha256"] = canonical_json_sha256(config)
+    artifacts = []
+    for path in sorted(item for item in pending_dir.rglob("*") if item.is_file()):
+        artifacts.append(
+            {
+                "path": (final_dir / path.relative_to(pending_dir)).resolve().as_posix(),
+                "sha256": sha256_file(path),
+                "bytes": path.stat().st_size,
+            }
+        )
+    run_manifest["result_artifacts"] = artifacts
+    run_manifest["validation_status"] = "pass"
+    (pending_dir / "run_manifest.json").write_text(
+        json.dumps(run_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    pending_dir.rename(final_dir)
+    print(f"completed run_id={run_id} path={final_dir}")
     return 0
 
 
@@ -606,6 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser = subparsers.add_parser("run-ecg-core")
     run_parser.add_argument("--config", default="configs/hrv/core.yaml")
     run_parser.add_argument("--records", default=None)
+    run_parser.add_argument("--run-root", default="runs")
     run_parser.set_defaults(func=run_ecg_core)
 
     return parser

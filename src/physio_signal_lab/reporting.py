@@ -44,6 +44,15 @@ def _read_csv(path: str | Path) -> pd.DataFrame:
     return pd.read_csv(csv_path)
 
 
+def _as_bool(series: pd.Series) -> pd.Series:
+    if pd.api.types.is_bool_dtype(series.dtype):
+        return series.astype(bool)
+    normalized = series.astype(str).str.strip().str.lower()
+    if not normalized.isin({"true", "false"}).all():
+        raise ValueError(f"Expected boolean column: {series.name}")
+    return normalized == "true"
+
+
 def _all_uncertainty(uncertainty: pd.DataFrame) -> pd.DataFrame:
     return uncertainty[uncertainty["group"] == "all"].copy()
 
@@ -131,13 +140,17 @@ def _artifact_rows(artifact_summary: pd.DataFrame) -> list[dict[str, str]]:
 
 
 def _gate_rows(
+    config: dict[str, Any],
     manifest_validation: ManifestValidation,
     inventory: pd.DataFrame,
     peak: pd.DataFrame,
     intervals: pd.DataFrame,
+    windows: pd.DataFrame,
     artifacts: pd.DataFrame,
     frequency: pd.DataFrame,
     uncertainty: pd.DataFrame,
+    *,
+    legacy_mode: bool,
 ) -> list[dict[str, str]]:
     primary = peak[peak["tolerance_ms"] == 50.0]
     gates = [
@@ -197,6 +210,90 @@ def _gate_rows(
             "Report wording restricted to method and reproducibility claims",
         ),
     ]
+    if not legacy_mode:
+        minimum_duration = float(
+            config["hrv_frequency"]["min_selected_segment_duration_s"]
+        )
+        valid_frequency = _as_bool(frequency["frequency_valid"])
+        provenance_tables = [intervals, windows, artifacts, frequency, uncertainty]
+        provenance_pairs = [
+            set(
+                zip(
+                    table["run_id"].astype(str),
+                    table["config_sha256"].astype(str),
+                )
+            )
+            if {"run_id", "config_sha256"} <= set(table.columns)
+            else set()
+            for table in provenance_tables
+        ]
+        shared_provenance = (
+            len(provenance_pairs) > 0
+            and all(len(pairs) == 1 for pairs in provenance_pairs)
+            and len(set.intersection(*provenance_pairs)) == 1
+        )
+        oracle = artifacts[artifacts["strategy"] == "oracle_topology_repair"]
+        artifact_invariants = (
+            not oracle.empty
+            and "topology_restored" in oracle
+            and _as_bool(oracle["topology_restored"]).all()
+            and (oracle["reference_intervals"] == oracle["corrected_intervals"]).all()
+            and (oracle["reference_beats"] == oracle["corrected_beats"]).all()
+        )
+        pnn50_schema_ok = (
+            "pnn50_fraction" in windows
+            and {"ref_pnn50_fraction", "test_pnn50_fraction"} <= set(artifacts)
+            and "pnn50_fraction" in set(uncertainty["metric"].astype(str))
+            and "pnn50" not in windows
+        )
+        gates.extend(
+            [
+                RunGateResult(
+                    "No false successive interval pairs",
+                    "pass"
+                    if int(frequency["false_successive_pair_count"].sum()) == 0
+                    else "fail",
+                    f"{int(frequency['false_successive_pair_count'].sum())} false pairs",
+                ),
+                RunGateResult(
+                    "No accepted bridged gaps",
+                    "pass"
+                    if int(frequency["accepted_bridged_gap_count"].sum()) == 0
+                    else "fail",
+                    f"{int(frequency['accepted_bridged_gap_count'].sum())} accepted gaps",
+                ),
+                RunGateResult(
+                    "Accepted frequency windows meet duration policy",
+                    "pass"
+                    if (
+                        valid_frequency.any()
+                        and (
+                            frequency.loc[
+                                valid_frequency, "selected_segment_duration_s"
+                            ]
+                            >= minimum_duration
+                        ).all()
+                    )
+                    else "fail",
+                    f"minimum {minimum_duration:g} s; {int(valid_frequency.sum())} accepted",
+                ),
+                RunGateResult(
+                    "Artifact repair topology invariants",
+                    "pass" if artifact_invariants else "fail",
+                    f"{len(oracle)} oracle scenarios checked",
+                ),
+                RunGateResult(
+                    "pNN50 schema is unambiguous",
+                    "pass" if pnn50_schema_ok else "fail",
+                    "pnn50_fraction is required; legacy pnn50 is forbidden",
+                ),
+                RunGateResult(
+                    "Report inputs share one run and config hash",
+                    "pass" if shared_provenance else "fail",
+                    "all five analysis tables must contain one identical identity pair",
+                ),
+            ]
+        )
     return [
         {"gate": gate.name, "status": gate.status, "evidence": gate.evidence}
         for gate in gates
@@ -258,17 +355,54 @@ def build_hrv_core_report(
     uncertainty = _read_csv(outputs["hrv_uncertainty_csv"])
 
     primary_peak = peak[peak["tolerance_ms"] == 50.0]
-    valid_frequency = frequency["welch_lf_power_ms2"].notna()
+    valid_frequency = (
+        _as_bool(frequency["frequency_valid"])
+        if "frequency_valid" in frequency
+        else frequency["welch_lf_power_ms2"].notna()
+    )
+    valid_frequency_rows = frequency[valid_frequency]
+    if "frequency_valid" in frequency:
+        enough_intervals = (
+            frequency["selected_segment_intervals"]
+            >= int(config["hrv_frequency"]["min_nn_intervals"])
+        )
+        has_segment = frequency["contiguous_segment_count"] > 0
+        enough_duration = (
+            frequency["selected_segment_duration_s"]
+            >= float(config["hrv_frequency"]["min_selected_segment_duration_s"])
+        )
+        invalid_reasons = (
+            frequency.loc[~valid_frequency, "frequency_invalid_reason"]
+            .value_counts()
+            .to_dict()
+        )
+        frequency_flow_lines = [
+            f"- Nominal windows: {len(frequency):,}.",
+            f"- Windows with enough selected-segment intervals: {int(enough_intervals.sum()):,}.",
+            f"- Windows with at least one contiguous NN segment: {int(has_segment.sum()):,}.",
+            f"- Windows meeting selected-segment duration threshold: {int(enough_duration.sum()):,}.",
+            f"- Valid shared-segment Welch/Lomb windows: {int(valid_frequency.sum()):,}.",
+            f"- Records with at least one valid frequency window: {valid_frequency_rows['record_id'].nunique():,}.",
+            f"- Invalid reasons: {invalid_reasons}.",
+        ]
+    else:
+        frequency_flow_lines = [
+            f"- Frequency windows: {len(frequency):,}; valid Welch windows {int(valid_frequency.sum()):,}; "
+            f"short/insufficient windows {int((~valid_frequency).sum()):,}."
+        ]
     excluded = intervals[~intervals["is_nn"]]
     nonfinite_records = inventory[inventory["ecg_nonfinite_count"] > 0]
     gate_rows = _gate_rows(
+        config,
         manifest_validation,
         inventory,
         peak,
         intervals,
+        windows,
         artifacts,
         frequency,
         uncertainty,
+        legacy_mode=allow_legacy_invalidated,
     )
     decision = _gate_decision(gate_rows)
     decision_text = {
@@ -383,13 +517,12 @@ def build_hrv_core_report(
             "its band powers are not treated as the same physical units as Welch `ms^2` powers."
         ),
         "",
-        f"- Frequency windows: {len(frequency):,}; valid Welch windows {int(valid_frequency.sum()):,}; "
-        f"short/insufficient windows {int((~valid_frequency).sum()):,}.",
-        f"- Median Welch LF power: {_fmt(frequency['welch_lf_power_ms2'].median())} ms^2.",
-        f"- Median Welch HF power: {_fmt(frequency['welch_hf_power_ms2'].median())} ms^2.",
-        f"- Median Welch LF/HF ratio: {_fmt(frequency['welch_lf_hf_ratio'].median())}.",
-        f"- Median Lomb LF/HF ratio: {_fmt(frequency['lomb_lf_hf_ratio'].median())}.",
-        f"- Median Lomb-Welch LF/HF ratio delta: {_fmt(frequency['lf_hf_ratio_delta'].median())}.",
+        *frequency_flow_lines,
+        f"- Median Welch LF power: {_fmt(valid_frequency_rows['welch_lf_power_ms2'].median())} ms^2.",
+        f"- Median Welch HF power: {_fmt(valid_frequency_rows['welch_hf_power_ms2'].median())} ms^2.",
+        f"- Median Welch LF/HF ratio: {_fmt(valid_frequency_rows['welch_lf_hf_ratio'].median())}.",
+        f"- Median Lomb LF/HF ratio: {_fmt(valid_frequency_rows['lomb_lf_hf_ratio'].median())}.",
+        f"- Median Lomb-Welch LF/HF ratio delta: {_fmt(valid_frequency_rows['lf_hf_ratio_delta'].median())}.",
         "",
         "LF/HF is reported only as a secondary descriptive metric and is not interpreted as autonomic balance.",
         "",
