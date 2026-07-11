@@ -98,7 +98,7 @@ def _validate_outputs(
             raise RuntimeError(f"Missing whole-record QC for {record_id}")
         observed = record_windows.groupby("channel_name")["window_index"].nunique()
         expected = record_summary.set_index("channel_name")["window_count"]
-        if not observed.equals(expected):
+        if not observed.sort_index().equals(expected.sort_index()):
             raise RuntimeError(f"QC window summary mismatch for {record_id}")
 
     oxygen = pd.read_csv(pending / "oxygen_proxy_metrics.csv")
