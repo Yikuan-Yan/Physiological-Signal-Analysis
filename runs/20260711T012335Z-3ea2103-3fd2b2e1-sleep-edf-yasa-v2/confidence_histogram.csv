@@ -1,0 +1,11 @@
+model,bin_index,confidence_low,confidence_high,epoch_count
+yasa_3ch_no_demographics,0,0.0,0.1,0
+yasa_3ch_no_demographics,1,0.1,0.2,0
+yasa_3ch_no_demographics,2,0.2,0.3,56
+yasa_3ch_no_demographics,3,0.3,0.4,1099
+yasa_3ch_no_demographics,4,0.4,0.5,2675
+yasa_3ch_no_demographics,5,0.5,0.6,3328
+yasa_3ch_no_demographics,6,0.6,0.7,3513
+yasa_3ch_no_demographics,7,0.7,0.8,3976
+yasa_3ch_no_demographics,8,0.8,0.9,5321
+yasa_3ch_no_demographics,9,0.9,1.0,8814
