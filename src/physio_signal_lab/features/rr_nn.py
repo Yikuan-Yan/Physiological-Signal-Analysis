@@ -5,7 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from physio_signal_lab.features.hrv_time import hrv_to_dict, time_domain_hrv
+from physio_signal_lab.features.hrv_time import (
+    hrv_to_dict,
+    time_domain_hrv_from_intervals,
+)
 from physio_signal_lab.features.hrv_frequency import (
     frequency_domain_hrv,
     frequency_to_dict,
@@ -52,6 +55,8 @@ def reference_intervals_for_record(
             "age": record.age,
             "sex": record.sex,
             "interval_index": np.arange(samples.size - 1, dtype=np.int64),
+            "left_beat_index": np.arange(samples.size - 1, dtype=np.int64),
+            "right_beat_index": np.arange(1, samples.size, dtype=np.int64),
             "start_sample": start_samples,
             "end_sample": end_samples,
             "start_time_s": start_samples / record.sampling_rate_hz,
@@ -88,15 +93,35 @@ def build_reference_intervals(
     return pd.concat(frames, ignore_index=True)
 
 
+def right_closed_window_index(end_time_s: np.ndarray, *, window_seconds: float) -> np.ndarray:
+    """Assign interval end times to windows of the form ``(start, end]``.
+
+    The first window additionally contains time zero.  Thus an interval ending
+    exactly at 300 seconds belongs to window 0, not window 1.
+    """
+    if not np.isfinite(window_seconds) or window_seconds <= 0:
+        raise ValueError("window_seconds must be finite and positive")
+    end_times = np.asarray(end_time_s, dtype=np.float64)
+    if end_times.ndim != 1:
+        raise ValueError("end_time_s must be one-dimensional")
+    if not np.isfinite(end_times).all() or np.any(end_times < 0):
+        raise ValueError("end_time_s must be finite and non-negative")
+    indices = np.ceil(end_times / window_seconds).astype(np.int64) - 1
+    return np.maximum(indices, 0)
+
+
 def window_metrics(intervals: pd.DataFrame, *, window_seconds: float) -> pd.DataFrame:
     rows = []
     for record_id, group in intervals.groupby("record_id", sort=True):
-        window_index = np.floor(group["end_time_s"].to_numpy() / window_seconds).astype(int)
+        window_index = right_closed_window_index(
+            group["end_time_s"].to_numpy(dtype=np.float64),
+            window_seconds=window_seconds,
+        )
         group = group.assign(window_index=window_index)
         for idx, window in group.groupby("window_index", sort=True):
             total = int(len(window))
             nn = window[window["is_nn"]]
-            metrics = time_domain_hrv(nn["rr_ms"].to_numpy(dtype=np.float64))
+            metrics = time_domain_hrv_from_intervals(window)
             start_s = float(idx * window_seconds)
             row = {
                 "record_id": record_id,
@@ -129,7 +154,9 @@ def frequency_window_metrics(
 ) -> pd.DataFrame:
     rows = []
     for record_id, group in intervals.groupby("record_id", sort=True):
-        window_index = np.floor(group["end_time_s"].to_numpy() / window_seconds).astype(int)
+        window_index = np.floor(
+            group["end_time_s"].to_numpy() / window_seconds
+        ).astype(int)
         group = group.assign(window_index=window_index)
         for idx, window in group.groupby("window_index", sort=True):
             nn = window[window["is_nn"]]

@@ -220,9 +220,9 @@ Tracked summary:
 
 ### 7.3 RR/NN And HRV
 
-Reference annotations are used to construct RR/NN intervals. Time-domain outputs include MeanNN, SDNN, RMSSD, and pNN50. Frequency-domain outputs compare Welch and Lomb-Scargle sensitivity.
+Reference annotations are used to construct RR/NN intervals. Time-domain outputs include MeanNN, SDNN, RMSSD, and `pnn50_fraction`. RMSSD and pNN50 use only pairs whose two intervals are valid and whose original `interval_index` values are consecutive. Reports render the pNN50 fraction as a percentage. Frequency-domain outputs compare Welch and Lomb-Scargle sensitivity, but their gap policy remains pending WS2 remediation.
 
-Tracked snapshot:
+Legacy tracked snapshot (invalidated; retained only for before/after comparison):
 
 - 285,494 reference intervals;
 - 280,748 NN intervals;
@@ -239,7 +239,7 @@ The artifact experiment includes:
 - timestamp jitter;
 - ectopic-like short-long interval pairs.
 
-The corrected artifact model uses beat timestamps as the canonical representation for duration-preserving perturbations.
+The artifact model uses beat timestamps as the canonical representation. `conservative_censoring` preserves observed topology and reports reduced usable coverage. `oracle_topology_repair` uses known reference timestamps only as a synthetic upper bound; the removed delete/interpolate strategy is not treated as topology repair.
 
 ### 7.5 HRV Limits
 

@@ -281,17 +281,17 @@ Record ID 和 cohort 的编码依赖 Fantasia naming convention，不是通用 c
 - 两端 symbols 都必须属于 `normal_symbols`，当前仅 `N`；
 - RR duration 必须在 300–2000 ms；
 - 否则标为 `non_normal_endpoint` 或 `invalid_rr_duration`；
-- 每个 interval 保留 start/end sample、time、symbol、provenance 和 correction flag。
+- 每个 interval 保留原始 `interval_index`、左右 beat index、start/end sample、time、symbol、provenance 和 correction flag。
 
 这是一套项目定义的 NN policy，不是“所有数据集都适用”的 universal clinical NN definition。
 
-Windows 由 interval `end_time_s` 分配：
+Time-domain windows 按右闭区间 `(start, end]` 分配，恰好结束于 300 s 的 interval 仍属于第一个 window：
 
 ```python
-window_index = floor(end_time_s / window_seconds)
+window_index = max(ceil(end_time_s / window_seconds) - 1, 0)
 ```
 
-当前 window size 为 300 s。最后一个不满 300 s 的 partial window 仍会计算；仓库未设置 minimum coverage threshold。
+当前 window size 为 300 s。最后一个不满 300 s 的 partial window 仍会计算；仓库未设置 minimum coverage threshold。Frequency-domain 的 window/gap policy 将在 WS2 单独迁移，不能把当前输出视为已修复的频域结果。
 
 ### 6.5 Time-domain HRV
 
@@ -299,10 +299,10 @@ window_index = floor(end_time_s / window_seconds)
 
 - `mean_nn_ms = mean(NN)`；
 - `sdnn_ms = std(NN, ddof=1)`；
-- `rmssd_ms = sqrt(mean(diff(NN)^2))`；
-- `pnn50 = mean(abs(diff(NN)) > 50 ms)`。
+- `rmssd_ms = sqrt(mean(diff(successive NN)^2))`；
+- `pnn50_fraction = mean(abs(diff(successive NN)) > 50 ms)`。
 
-注意 `pnn50` 存储的是 **0–1 fraction**，不是 0–100 percentage；变量名没有显式 `_fraction`，下游使用者需要避免乘法或展示单位错误。阈值使用严格 `> 50 ms`，不是 `>= 50 ms`。
+`successive NN` 要求两个 interval 都有效且 `interval_index` 连续；排除 interval 两侧不会被压缩成虚假相邻 pair。`pnn50_fraction` 存储 **0–1 fraction**，report 将其乘以 100 后显示为百分比。阈值使用严格 `> 50 ms`，不是 `>= 50 ms`。
 
 HRV 标准背景可参考 [1996 HRV Task Force statement](https://doi.org/10.1161/01.CIR.93.5.1043)。仓库只实现其中一部分常用 metrics，没有 nonlinear HRV、VLF/ULF、24-hour indices 等完整覆盖。
 
@@ -344,10 +344,10 @@ SciPy 的 [Lomb–Scargle](https://docs.scipy.org/doc/scipy/reference/generated/
 Strategies：
 
 - `no_correction`；
-- `delete_flagged_intervals`；
-- `interpolate_flagged_intervals`。
+- `conservative_censoring`：保留 observed topology，以 mask 排除 flagged intervals，并报告 usable fraction；
+- `oracle_topology_repair`：仅在合成注入实验中使用已知 reference beat timestamps 恢复原始 topology，表示理论上界，不能解释为真实 detector 的通用修复能力。
 
-插值策略在修复后按 reference span rescale，以保持总 recording span。随机 seed 由 base seed 和 record/type/rate/repeat 经 BLAKE2b 派生，因此 scenario-level deterministic。
+旧的删除/插值与全局 rescale 策略已停用。实验 reference 取每个 record 最长的连续 NN run，避免先压缩 excluded intervals 再注入 artifact。随机 seed 由 base seed 和 record/type/rate/repeat 经 BLAKE2b 派生，因此 scenario-level deterministic。
 
 局限是注入发生在 interval level，不包含 waveform morphology corruption、baseline wander、electrode motion 或 detector failure mechanics；也没有把 artifact experiment 延伸到 frequency-domain metrics。
 
@@ -1066,7 +1066,7 @@ Dataset manifests 的 ODC Attribution license 只覆盖对应数据文件。任�
 2. **历史状态不可验证**：归档缺 `.git`，内部 commit 与测试陈述只能引用，不能复核。
 3. **输出可能 stale**：固定路径写入，无 run-level provenance 和 atomic commit。
 4. **HRV 不是 end-to-end**：detector benchmark 与 downstream reference-derived HRV 分离。
-5. **Metric semantics 有隐含约定**：`pnn50` 是 fraction；partial windows 被保留；Lomb 与 Welch power units 不同。
+5. **部分 metric semantics 仍待收紧**：`pnn50_fraction` 与 successive-pair semantics 已显式化；partial windows、frequency gap policy 与 Welch/Lomb comparability 仍需 WS2 完成。
 6. **Sleep baseline target-aware**：global majority 从同一 evaluation truth 计算。
 7. **YASA domain shift**：Sleep-EDF derivation 不是 YASA preferred central channel，N1 等 stage 仍需人工 review。
 8. **Clinical proxy 边界**：AHI-style token burden、ODI proxy 和 clinical indicators 未做 clinical validation。
@@ -1091,7 +1091,7 @@ Dataset manifests 的 ODC Attribution license 只覆盖对应数据文件。任�
 4. 把 `mit_bih_psg.py` 拆成 `annotations.py`、`respiratory_metrics.py`、`oximetry.py`、`readiness.py`、`reports.py`；把 `sleep_quality.py` 拆成 metrics、policy、plots、report。
 5. 将 CLI domain imports 移入 handlers，减少 optional dependency coupling。
 6. 明确 canonical output prefix，删除或归档 byte-identical duplicate outputs。
-7. 将 pNN50 column 改为 `pnn50_fraction`，或输出明确的 `pnn50_pct`。
+7. ~~将 pNN50 column 改为 `pnn50_fraction`，或输出明确的 `pnn50_pct`。~~ 已在 WS1 完成；正式结果需等待 WS2 受控重跑。
 
 ### P2：扩展验证能力
 

@@ -8,7 +8,7 @@ DEFAULT_METRICS = [
     "mean_nn_ms",
     "sdnn_ms",
     "rmssd_ms",
-    "pnn50",
+    "pnn50_fraction",
     "welch_lf_power_ms2",
     "welch_hf_power_ms2",
     "welch_lf_hf_ratio",

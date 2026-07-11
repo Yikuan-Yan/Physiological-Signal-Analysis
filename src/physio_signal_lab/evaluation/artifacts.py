@@ -7,13 +7,12 @@ import numpy as np
 import pandas as pd
 
 from physio_signal_lab.features.hrv_time import (
-    flagged_interpolate,
     hrv_to_dict,
     time_domain_hrv,
 )
 
 
-METRIC_NAMES = ("mean_nn_ms", "sdnn_ms", "rmssd_ms", "pnn50")
+METRIC_NAMES = ("mean_nn_ms", "sdnn_ms", "rmssd_ms", "pnn50_fraction")
 
 
 @dataclass(frozen=True)
@@ -22,7 +21,24 @@ class CorruptedIntervals:
     invalid_mask: np.ndarray
     injected_events: int
     beat_times_ms: np.ndarray
+    reference_beat_times_ms: np.ndarray
     reference_span_ms: float
+
+
+@dataclass(frozen=True)
+class CorrectionResult:
+    intervals_ms: np.ndarray
+    valid_mask: np.ndarray
+    interval_index: np.ndarray
+    beat_times_ms: np.ndarray
+    strategy: str
+    topology_restored: bool
+
+    @property
+    def usable_fraction(self) -> float:
+        if self.valid_mask.size == 0:
+            return float("nan")
+        return float(np.mean(self.valid_mask))
 
 
 def _intervals_to_beats(intervals_ms: np.ndarray) -> np.ndarray:
@@ -39,7 +55,7 @@ def _from_beats(
     invalid_mask: np.ndarray,
     *,
     injected_events: int,
-    reference_span_ms: float,
+    reference_beat_times_ms: np.ndarray,
 ) -> CorruptedIntervals:
     beats = np.asarray(beat_times_ms, dtype=np.float64)
     if beats.ndim != 1 or beats.size < 2:
@@ -52,12 +68,18 @@ def _from_beats(
     mask = np.asarray(invalid_mask, dtype=bool)
     if intervals.shape != mask.shape:
         raise ValueError("invalid_mask must match interval count")
+    reference_beats = np.asarray(reference_beat_times_ms, dtype=np.float64)
+    if reference_beats.ndim != 1 or reference_beats.size < 2:
+        raise ValueError("reference_beat_times_ms must contain at least two timestamps")
+    if not np.isfinite(reference_beats).all() or np.any(np.diff(reference_beats) <= 0):
+        raise ValueError("reference_beat_times_ms must be finite and strictly increasing")
     return CorruptedIntervals(
         intervals_ms=intervals,
         invalid_mask=mask,
         injected_events=injected_events,
         beat_times_ms=beats,
-        reference_span_ms=float(reference_span_ms),
+        reference_beat_times_ms=reference_beats,
+        reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
     )
 
 
@@ -122,7 +144,7 @@ def inject_missed_beat(
         corrupted_beats,
         np.asarray(invalid, dtype=bool),
         injected_events=len(selected_boundaries),
-        reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+        reference_beat_times_ms=reference_beats,
     )
 
 
@@ -151,7 +173,7 @@ def inject_spurious_extra_beat(
         np.asarray([value for value, _ in beat_entries], dtype=np.float64),
         np.asarray(invalid, dtype=bool),
         injected_events=len(selected),
-        reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+        reference_beat_times_ms=reference_beats,
     )
 
 
@@ -169,7 +191,7 @@ def inject_timestamp_jitter(
             reference_beats,
             np.zeros(intervals.size, dtype=bool),
             injected_events=0,
-            reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+            reference_beat_times_ms=reference_beats,
         )
     count = min(_event_count(intervals.size, rate), intervals.size - 1)
     boundaries = rng.choice(np.arange(1, intervals.size), size=count, replace=False)
@@ -187,7 +209,7 @@ def inject_timestamp_jitter(
         corrupted_beats,
         invalid,
         injected_events=int(boundaries.size),
-        reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+        reference_beat_times_ms=reference_beats,
     )
 
 
@@ -205,7 +227,7 @@ def inject_ectopic_short_long(
             reference_beats,
             np.zeros(intervals.size, dtype=bool),
             injected_events=0,
-            reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+            reference_beat_times_ms=reference_beats,
         )
     count = min(_event_count(intervals.size, rate), intervals.size - 1)
     boundaries = rng.choice(np.arange(1, intervals.size), size=count, replace=False)
@@ -221,7 +243,7 @@ def inject_ectopic_short_long(
         corrupted_beats,
         invalid,
         injected_events=int(boundaries.size),
-        reference_span_ms=float(reference_beats[-1] - reference_beats[0]),
+        reference_beat_times_ms=reference_beats,
     )
 
 
@@ -255,18 +277,52 @@ def inject_artifact(
     raise ValueError(f"Unsupported artifact_type: {artifact_type}")
 
 
-def apply_strategy(corrupted: CorruptedIntervals, *, strategy: str) -> np.ndarray:
+def apply_strategy(corrupted: CorruptedIntervals, *, strategy: str) -> CorrectionResult:
     if strategy == "no_correction":
-        return corrupted.intervals_ms
-    if strategy == "delete_flagged_intervals":
-        return corrupted.intervals_ms[~corrupted.invalid_mask]
-    if strategy == "interpolate_flagged_intervals":
-        repaired = flagged_interpolate(corrupted.intervals_ms, corrupted.invalid_mask)
-        repaired_sum = float(np.sum(repaired))
-        if repaired.size and repaired_sum > 0:
-            repaired = repaired * (corrupted.reference_span_ms / repaired_sum)
-        return repaired
+        return CorrectionResult(
+            intervals_ms=corrupted.intervals_ms.copy(),
+            valid_mask=np.ones(corrupted.intervals_ms.size, dtype=bool),
+            interval_index=np.arange(corrupted.intervals_ms.size, dtype=np.int64),
+            beat_times_ms=corrupted.beat_times_ms.copy(),
+            strategy=strategy,
+            topology_restored=False,
+        )
+    if strategy == "conservative_censoring":
+        return CorrectionResult(
+            intervals_ms=corrupted.intervals_ms.copy(),
+            valid_mask=~corrupted.invalid_mask.copy(),
+            interval_index=np.arange(corrupted.intervals_ms.size, dtype=np.int64),
+            beat_times_ms=corrupted.beat_times_ms.copy(),
+            strategy=strategy,
+            topology_restored=False,
+        )
+    if strategy == "oracle_topology_repair":
+        intervals = np.diff(corrupted.reference_beat_times_ms)
+        return CorrectionResult(
+            intervals_ms=intervals,
+            valid_mask=np.ones(intervals.size, dtype=bool),
+            interval_index=np.arange(intervals.size, dtype=np.int64),
+            beat_times_ms=corrupted.reference_beat_times_ms.copy(),
+            strategy=strategy,
+            topology_restored=True,
+        )
     raise ValueError(f"Unsupported strategy: {strategy}")
+
+
+def _longest_contiguous_nn_run(group: pd.DataFrame) -> pd.DataFrame:
+    required = {"interval_index", "rr_ms", "is_nn"}
+    missing = sorted(required - set(group.columns))
+    if missing:
+        raise ValueError(f"Missing interval columns: {missing}")
+    nn = group[group["is_nn"]].sort_values("interval_index", kind="stable").copy()
+    if nn.empty:
+        raise ValueError("Artifact experiment requires at least one NN interval")
+    indices = nn["interval_index"].to_numpy(dtype=np.int64)
+    run_id = np.concatenate([[0], np.cumsum(np.diff(indices) != 1)])
+    nn["_run_id"] = run_id
+    run_sizes = nn.groupby("_run_id", sort=True).size()
+    longest_id = int(run_sizes.idxmax())
+    return nn[nn["_run_id"] == longest_id].drop(columns="_run_id")
 
 
 def _error_columns(
@@ -298,7 +354,8 @@ def artifact_experiment(
 ) -> pd.DataFrame:
     rows = []
     for record_id, group in intervals.groupby("record_id", sort=True):
-        nn = group[group["is_nn"]]["rr_ms"].to_numpy(dtype=np.float64)
+        reference_run = _longest_contiguous_nn_run(group)
+        nn = reference_run["rr_ms"].to_numpy(dtype=np.float64)
         reference_metrics = hrv_to_dict(time_domain_hrv(nn), prefix="ref_")
         meta = group.iloc[0]
         for artifact_type in artifact_types:
@@ -315,9 +372,13 @@ def artifact_experiment(
                         rng=rng,
                     )
                     for strategy in strategies:
-                        test_intervals = apply_strategy(corrupted, strategy=strategy)
+                        corrected = apply_strategy(corrupted, strategy=strategy)
                         observed_metrics = hrv_to_dict(
-                            time_domain_hrv(test_intervals),
+                            time_domain_hrv(
+                                corrected.intervals_ms,
+                                valid_mask=corrected.valid_mask,
+                                interval_index=corrected.interval_index,
+                            ),
                             prefix="test_",
                         )
                         row = {
@@ -332,6 +393,17 @@ def artifact_experiment(
                             "seed": scenario_seed,
                             "injected_events": corrupted.injected_events,
                             "flagged_intervals": int(corrupted.invalid_mask.sum()),
+                            "reference_intervals": int(nn.size),
+                            "observed_intervals": int(corrupted.intervals_ms.size),
+                            "corrected_intervals": int(corrected.intervals_ms.size),
+                            "reference_beats": int(nn.size + 1),
+                            "observed_beats": int(corrupted.beat_times_ms.size),
+                            "corrected_beats": int(corrected.beat_times_ms.size),
+                            "usable_fraction": corrected.usable_fraction,
+                            "topology_restored": corrected.topology_restored,
+                            "reference_run_start_index": int(
+                                reference_run["interval_index"].iloc[0]
+                            ),
                         }
                         row.update(reference_metrics)
                         row.update(observed_metrics)

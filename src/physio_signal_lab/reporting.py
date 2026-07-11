@@ -61,6 +61,21 @@ def _uncertainty_line(uncertainty: pd.DataFrame, metric: str, unit: str = "") ->
     )
 
 
+def _uncertainty_percent_line(uncertainty: pd.DataFrame, metric: str) -> str:
+    row = _all_uncertainty(uncertainty)
+    row = row[row["metric"] == metric]
+    if row.empty and metric == "pnn50_fraction":
+        row = _all_uncertainty(uncertainty)
+        row = row[row["metric"] == "pnn50"]
+    if row.empty:
+        return "NA"
+    item = row.iloc[0]
+    return (
+        f"{_pct(item['point_estimate'])} "
+        f"(95% CI {_pct(item['ci_low'])}-{_pct(item['ci_high'])})"
+    )
+
+
 def _markdown_table(rows: list[dict[str, Any]], columns: list[str]) -> str:
     header = "| " + " | ".join(columns) + " |"
     sep = "| " + " | ".join(["---"] * len(columns)) + " |"
@@ -89,9 +104,18 @@ def _top_worst_peak_rows(peak: pd.DataFrame) -> list[dict[str, str]]:
 
 def _artifact_rows(artifact_summary: pd.DataFrame) -> list[dict[str, str]]:
     rows = []
+    pnn50_column = (
+        "rel_error_pnn50_fraction_median"
+        if "rel_error_pnn50_fraction_median" in artifact_summary.columns
+        else "rel_error_pnn50_median"
+    )
     focus = artifact_summary[
         (artifact_summary["artifact_rate"] == 0.03)
-        & (artifact_summary["strategy"].isin(["no_correction", "interpolate_flagged_intervals"]))
+        & (
+            artifact_summary["strategy"].isin(
+                ["no_correction", "conservative_censoring", "oracle_topology_repair"]
+            )
+        )
     ].copy()
     for _, row in focus.sort_values(["artifact_type", "strategy"]).iterrows():
         rows.append(
@@ -100,7 +124,7 @@ def _artifact_rows(artifact_summary: pd.DataFrame) -> list[dict[str, str]]:
                 "strategy": row["strategy"],
                 "median RMSSD rel error": _pct(row["rel_error_rmssd_ms_median"]),
                 "median SDNN rel error": _pct(row["rel_error_sdnn_ms_median"]),
-                "median pNN50 rel error": _pct(row["rel_error_pnn50_median"]),
+                "median pNN50 rel error": _pct(row[pnn50_column]),
             }
         )
     return rows
@@ -379,7 +403,7 @@ def build_hrv_core_report(
         f"- MeanNN: {_uncertainty_line(uncertainty, 'mean_nn_ms', 'ms')}.",
         f"- SDNN: {_uncertainty_line(uncertainty, 'sdnn_ms', 'ms')}.",
         f"- RMSSD: {_uncertainty_line(uncertainty, 'rmssd_ms', 'ms')}.",
-        f"- pNN50: {_uncertainty_line(uncertainty, 'pnn50')}.",
+        f"- pNN50: {_uncertainty_percent_line(uncertainty, 'pnn50_fraction')}.",
         f"- Welch LF power: {_uncertainty_line(uncertainty, 'welch_lf_power_ms2', 'ms^2')}.",
         f"- Welch HF power: {_uncertainty_line(uncertainty, 'welch_hf_power_ms2', 'ms^2')}.",
         f"- Welch LF/HF ratio: {_uncertainty_line(uncertainty, 'welch_lf_hf_ratio')}.",

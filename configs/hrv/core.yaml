@@ -69,8 +69,8 @@ artifact_experiment:
     - ectopic_short_long
   strategies:
     - no_correction
-    - delete_flagged_intervals
-    - interpolate_flagged_intervals
+    - conservative_censoring
+    - oracle_topology_repair
   jitter_ms: 50
   ectopic_shift_fraction: 0.3
 
