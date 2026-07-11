@@ -94,7 +94,9 @@ def build_reference_intervals(
     return pd.concat(frames, ignore_index=True)
 
 
-def right_closed_window_index(end_time_s: np.ndarray, *, window_seconds: float) -> np.ndarray:
+def right_closed_window_index(
+    end_time_s: np.ndarray, *, window_seconds: float
+) -> np.ndarray:
     """Assign interval end times to windows of the form ``(start, end]``.
 
     The first window additionally contains time zero.  Thus an interval ending
@@ -247,7 +249,10 @@ def frequency_window_metrics(
 ) -> pd.DataFrame:
     if segment_policy != "longest_contiguous_nn":
         raise ValueError(f"Unsupported frequency segment policy: {segment_policy}")
-    if not np.isfinite(min_selected_segment_duration_s) or min_selected_segment_duration_s <= 0:
+    if (
+        not np.isfinite(min_selected_segment_duration_s)
+        or min_selected_segment_duration_s <= 0
+    ):
         raise ValueError("min_selected_segment_duration_s must be finite and positive")
     rows = []
     for record_id, group in intervals.groupby("record_id", sort=True):

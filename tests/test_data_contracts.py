@@ -58,7 +58,10 @@ def test_inventory_covers_all_records():
     inventory = build_inventory(record_ids, ROOT)
     assert len(inventory) == 40
     assert set(inventory["sampling_rate_hz"]) == {250.0, 333.0}
-    assert inventory.loc[inventory["record_id"] == "f2y02", "sampling_rate_hz"].item() == 333
+    assert (
+        inventory.loc[inventory["record_id"] == "f2y02", "sampling_rate_hz"].item()
+        == 333
+    )
     assert set(inventory["cohort"]) == {"old", "young"}
     assert inventory["annotation_count"].min() > 1000
     assert inventory["duration_minutes"].between(100, 130).all()

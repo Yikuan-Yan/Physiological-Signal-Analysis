@@ -91,7 +91,9 @@ def validate_epoch_alignment(
         raise ValueError("tolerance_seconds must be non-negative")
 
     hypnogram_duration_seconds = float(epoch_count) * float(epoch_seconds)
-    duration_delta_seconds = abs(float(signal_duration_seconds) - hypnogram_duration_seconds)
+    duration_delta_seconds = abs(
+        float(signal_duration_seconds) - hypnogram_duration_seconds
+    )
     return AlignmentSummary(
         signal_duration_seconds=float(signal_duration_seconds),
         hypnogram_duration_seconds=hypnogram_duration_seconds,

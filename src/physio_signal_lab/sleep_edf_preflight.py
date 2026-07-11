@@ -160,8 +160,12 @@ def run_sleep_edf_preflight(
 
     selection = build_sleep_cassette_selection(
         filenames,
-        benchmark_subjects=[int(subject) for subject in config["selection"]["benchmark_subjects"]],
-        pilot_subjects=[int(subject) for subject in config["selection"]["pilot_subjects"]],
+        benchmark_subjects=[
+            int(subject) for subject in config["selection"]["benchmark_subjects"]
+        ],
+        pilot_subjects=[
+            int(subject) for subject in config["selection"]["pilot_subjects"]
+        ],
         source_base_url=dataset["source_base_url"],
         raw_dir=dataset["raw_dir"],
     )

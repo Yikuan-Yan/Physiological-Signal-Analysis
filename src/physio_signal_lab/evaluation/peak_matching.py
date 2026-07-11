@@ -96,7 +96,10 @@ def match_peaks(
         if r == 1 and d == 1:
             ref_index = ref_indices[0]
             det_index = det_indices[0]
-            if abs(int(detected[det_index] - reference[ref_index])) <= tolerance_samples:
+            if (
+                abs(int(detected[det_index] - reference[ref_index]))
+                <= tolerance_samples
+            ):
                 matched_reference.append(ref_index)
                 matched_detected.append(det_index)
             continue
@@ -104,7 +107,9 @@ def match_peaks(
             ref_index = ref_indices[0]
             best_det = min(
                 det_indices,
-                key=lambda det_index: abs(int(detected[det_index] - reference[ref_index])),
+                key=lambda det_index: abs(
+                    int(detected[det_index] - reference[ref_index])
+                ),
             )
             if abs(int(detected[best_det] - reference[ref_index])) <= tolerance_samples:
                 matched_reference.append(ref_index)
@@ -114,7 +119,9 @@ def match_peaks(
             det_index = det_indices[0]
             best_ref = min(
                 ref_indices,
-                key=lambda ref_index: abs(int(detected[det_index] - reference[ref_index])),
+                key=lambda ref_index: abs(
+                    int(detected[det_index] - reference[ref_index])
+                ),
             )
             if abs(int(detected[det_index] - reference[best_ref])) <= tolerance_samples:
                 matched_reference.append(best_ref)
@@ -193,7 +200,9 @@ def peak_metrics(
         else float("nan")
     )
 
-    timing_ms = match.timing_error_samples.astype(np.float64) * 1000.0 / sampling_rate_hz
+    timing_ms = (
+        match.timing_error_samples.astype(np.float64) * 1000.0 / sampling_rate_hz
+    )
     abs_timing_ms = np.abs(timing_ms)
     if timing_ms.size:
         median_timing_error_ms = float(np.median(timing_ms))

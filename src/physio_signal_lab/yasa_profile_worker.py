@@ -53,6 +53,7 @@ def run_worker(args: argparse.Namespace) -> dict[str, object]:
     import mne
     import sklearn
     import yasa
+
     try:
         from sklearn.exceptions import InconsistentVersionWarning
     except ImportError:
@@ -143,9 +144,13 @@ def run_worker(args: argparse.Namespace) -> dict[str, object]:
                 for column in probabilities.columns
             }
         )
-        probability_frame.insert(0, "epoch_index", np.arange(len(probability_frame), dtype=int))
+        probability_frame.insert(
+            0, "epoch_index", np.arange(len(probability_frame), dtype=int)
+        )
         probability_frame.insert(0, "worker_environment_hash", environment_hash)
-        probability_frame.insert(0, "model_artifact_hash", model_manifest["model_sha256"])
+        probability_frame.insert(
+            0, "model_artifact_hash", model_manifest["model_sha256"]
+        )
         probability_frame.insert(0, "window_mode", args.window_mode)
         probability_frame.insert(0, "run_id", args.run_id)
         probability_frame.insert(0, "record_id", args.record_id)

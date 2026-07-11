@@ -52,7 +52,9 @@ def _markdown_table(rows: list[dict[str, Any]], columns: list[str]) -> str:
 def _dependency_status() -> dict[str, str]:
     status = {}
     for package in ("mne", "yasa", "sklearn"):
-        status[package] = "available" if importlib.util.find_spec(package) else "missing"
+        status[package] = (
+            "available" if importlib.util.find_spec(package) else "missing"
+        )
     return status
 
 
@@ -228,7 +230,9 @@ def run_sleep_edf_pilot_benchmark(
     outputs = config["outputs"]
     validation = validate_sleep_edf_manifest(outputs["manifest_csv"], records=records)
     if not bool(validation["checksum_ok"].all()):
-        raise ValueError("Sleep-EDF pilot files are missing or checksum validation failed")
+        raise ValueError(
+            "Sleep-EDF pilot files are missing or checksum validation failed"
+        )
 
     selection = pd.read_csv(outputs["selection_csv"])
     paths = paths_from_selection(selection, records)
@@ -246,7 +250,9 @@ def run_sleep_edf_pilot_benchmark(
     labels_df = pd.concat(labels_parts, ignore_index=True)
     metadata_df = pd.DataFrame(metadata_rows)
     predictions = global_majority_stage_predictions(labels_df)
-    metrics = sleep_stage_metrics(predictions, model_name="global_majority_stage_baseline")
+    metrics = sleep_stage_metrics(
+        predictions, model_name="global_majority_stage_baseline"
+    )
     summary = stage_summary(labels_df, metadata_df)
     yasa_predictions_out = None
     yasa_probabilities_out = None
@@ -258,12 +264,20 @@ def run_sleep_edf_pilot_benchmark(
         prediction_parts = []
         probability_parts = []
         channel_config = config["channels"]["staging"]
-        timeout_seconds = float(config.get("yasa", {}).get("worker_timeout_seconds", 300.0))
-        output_dir = scoped_sleep_edf_output_path(output_prefix, "yasa_predictions.csv").parent
+        timeout_seconds = float(
+            config.get("yasa", {}).get("worker_timeout_seconds", 300.0)
+        )
+        output_dir = scoped_sleep_edf_output_path(
+            output_prefix, "yasa_predictions.csv"
+        ).parent
         output_dir.mkdir(parents=True, exist_ok=True)
         for path_set in paths:
-            temp_predictions = output_dir / f".{path_set.record_id}_yasa_predictions.tmp.csv"
-            temp_probabilities = output_dir / f".{path_set.record_id}_yasa_probabilities.tmp.csv"
+            temp_predictions = (
+                output_dir / f".{path_set.record_id}_yasa_predictions.tmp.csv"
+            )
+            temp_probabilities = (
+                output_dir / f".{path_set.record_id}_yasa_probabilities.tmp.csv"
+            )
             worker_result = run_yasa_worker_subprocess(
                 worker_python=config["yasa"]["worker_python"],
                 record_id=path_set.record_id,
@@ -299,7 +313,9 @@ def run_sleep_edf_pilot_benchmark(
     epoch_labels_out.parent.mkdir(parents=True, exist_ok=True)
     labels_df.to_csv(epoch_labels_out, index=False)
 
-    baseline_metrics_out = scoped_sleep_edf_output_path(output_prefix, "baseline_metrics.csv")
+    baseline_metrics_out = scoped_sleep_edf_output_path(
+        output_prefix, "baseline_metrics.csv"
+    )
     baseline_metrics_out.parent.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(baseline_metrics_out, index=False)
 
@@ -308,7 +324,9 @@ def run_sleep_edf_pilot_benchmark(
     summary.to_csv(stage_summary_out, index=False)
 
     if include_yasa and yasa_metrics is not None:
-        yasa_predictions_out = scoped_sleep_edf_output_path(output_prefix, "yasa_predictions.csv")
+        yasa_predictions_out = scoped_sleep_edf_output_path(
+            output_prefix, "yasa_predictions.csv"
+        )
         yasa_predictions_out.parent.mkdir(parents=True, exist_ok=True)
         raw_yasa_predictions.to_csv(yasa_predictions_out, index=False)
 
@@ -319,7 +337,9 @@ def run_sleep_edf_pilot_benchmark(
         yasa_probabilities_out.parent.mkdir(parents=True, exist_ok=True)
         yasa_probabilities.to_csv(yasa_probabilities_out, index=False)
 
-        yasa_metrics_out = scoped_sleep_edf_output_path(output_prefix, "yasa_metrics.csv")
+        yasa_metrics_out = scoped_sleep_edf_output_path(
+            output_prefix, "yasa_metrics.csv"
+        )
         yasa_metrics_out.parent.mkdir(parents=True, exist_ok=True)
         yasa_metrics.to_csv(yasa_metrics_out, index=False)
 

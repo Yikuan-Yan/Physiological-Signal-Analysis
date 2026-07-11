@@ -187,8 +187,12 @@ def build_yasa_profile_report(profile: pd.DataFrame) -> str:
             }
         )
 
-    completed = int((profile["status"] == "completed").sum()) if "status" in profile else 0
-    timed_out = int((profile["status"] == "timeout").sum()) if "status" in profile else 0
+    completed = (
+        int((profile["status"] == "completed").sum()) if "status" in profile else 0
+    )
+    timed_out = (
+        int((profile["status"] == "timeout").sum()) if "status" in profile else 0
+    )
     errored = int((profile["status"] == "error").sum()) if "status" in profile else 0
     lines = [
         "# Sleep-EDF YASA Runtime Profile",
@@ -235,7 +239,9 @@ def run_yasa_profile(
     outputs = config["outputs"]
     validation = validate_sleep_edf_manifest(outputs["manifest_csv"], records=records)
     if not bool(validation["checksum_ok"].all()):
-        raise ValueError("Sleep-EDF raw files are missing or checksum validation failed")
+        raise ValueError(
+            "Sleep-EDF raw files are missing or checksum validation failed"
+        )
 
     selection = pd.read_csv(outputs["selection_csv"])
     paths = paths_from_selection(selection, records)
@@ -261,7 +267,9 @@ def run_yasa_profile(
         report_out = Path(outputs["yasa_profile_report_md"])
     else:
         output_prefix = clean_output_prefix(output_prefix)
-        profile_out = scoped_sleep_edf_output_path(output_prefix, "yasa_runtime_profile.csv")
+        profile_out = scoped_sleep_edf_output_path(
+            output_prefix, "yasa_runtime_profile.csv"
+        )
         report_out = scoped_sleep_edf_report_path(output_prefix, "yasa_profile.md")
     profile_out.parent.mkdir(parents=True, exist_ok=True)
     profile.to_csv(profile_out, index=False)

@@ -53,7 +53,9 @@ def parse_sleep_stage_description(description: str) -> str:
         return "M"
     match = SLEEP_STAGE_DESCRIPTION_RE.match(str(description))
     if match is None:
-        raise ValueError(f"Unsupported Sleep-EDF annotation description: {description!r}")
+        raise ValueError(
+            f"Unsupported Sleep-EDF annotation description: {description!r}"
+        )
     return match.group("label")
 
 
@@ -95,7 +97,9 @@ def expand_stage_annotations(
             if epoch_index >= expected_epochs:
                 break
             if epoch_index in rows_by_epoch:
-                raise ValueError(f"Overlapping Sleep-EDF annotations at epoch {epoch_index} for {record_id}")
+                raise ValueError(
+                    f"Overlapping Sleep-EDF annotations at epoch {epoch_index} for {record_id}"
+                )
             rows_by_epoch[epoch_index] = {
                 "record_id": record_id,
                 "epoch_index": epoch_index,
@@ -173,7 +177,9 @@ def apply_evaluation_window(
         source = "preregistered_fixed_elapsed_from_record_start"
     elif mode == "external_sleep_opportunity":
         if external_start_s is None or external_end_s is None:
-            raise ValueError("external_sleep_opportunity requires start and end boundaries")
+            raise ValueError(
+                "external_sleep_opportunity requires start and end boundaries"
+            )
         if external_end_s <= external_start_s:
             raise ValueError("external sleep-opportunity end must follow start")
         start_float = external_start_s / epoch_seconds
@@ -190,7 +196,9 @@ def apply_evaluation_window(
             ordered["included"] & (ordered["mapped_stage"].astype(str) != "WAKE")
         ]
         if sleep.empty:
-            raise ValueError("reference trim requires at least one included sleep epoch")
+            raise ValueError(
+                "reference trim requires at least one included sleep epoch"
+            )
         margin_epochs = int(round(reference_trim_margin_s / epoch_seconds))
         start_epoch = max(full_start, int(sleep["epoch_index"].min()) - margin_epochs)
         end_epoch = min(
@@ -205,8 +213,7 @@ def apply_evaluation_window(
         raise ValueError("evaluation window contains no epochs")
 
     selected = ordered[
-        (ordered["epoch_index"] >= start_epoch)
-        & (ordered["epoch_index"] < end_epoch)
+        (ordered["epoch_index"] >= start_epoch) & (ordered["epoch_index"] < end_epoch)
     ].copy()
     metadata = {
         "window_mode": mode,
@@ -321,7 +328,10 @@ def run_yasa_predictions(
     else:
         probability = staging.predict_proba()
     probability = probability.rename(
-        columns={column: f"prob_{map_yasa_stage(str(column)).lower()}" for column in probability.columns}
+        columns={
+            column: f"prob_{map_yasa_stage(str(column)).lower()}"
+            for column in probability.columns
+        }
     )
     probability.insert(0, "epoch_index", np.arange(len(probability), dtype=int))
     probability.insert(0, "participant_id", paths.participant_id)
@@ -329,7 +339,9 @@ def run_yasa_predictions(
     return predictions, probability
 
 
-def paths_from_selection(selection: pd.DataFrame, records: list[str]) -> list[SleepEdfPaths]:
+def paths_from_selection(
+    selection: pd.DataFrame, records: list[str]
+) -> list[SleepEdfPaths]:
     if not records:
         raise ValueError("At least one Sleep-EDF record must be requested")
     wanted = set(records)
@@ -514,7 +526,9 @@ def _metrics_row(
         zero_division=0,
     )
     present = support > 0
-    balanced_accuracy = float(np.mean(recall[present])) if np.any(present) else float("nan")
+    balanced_accuracy = (
+        float(np.mean(recall[present])) if np.any(present) else float("nan")
+    )
     unique_labels = set(y_true) | set(y_pred)
     kappa = (
         float(cohen_kappa_score(y_true, y_pred, labels=list(STAGE_ORDER)))
@@ -644,9 +658,7 @@ def confusion_matrix_tables(
         out=np.zeros_like(matrix, dtype=np.float64),
         where=denominator > 0,
     )
-    normalized = pd.DataFrame(
-        normalized_values, index=STAGE_ORDER, columns=STAGE_ORDER
-    )
+    normalized = pd.DataFrame(normalized_values, index=STAGE_ORDER, columns=STAGE_ORDER)
     for table in (counts, normalized):
         table.index.name = "reference_stage"
         table.reset_index(inplace=True)
@@ -721,7 +733,10 @@ def participant_bootstrap_ci(
         }
 
     rng = np.random.default_rng(seed)
-    estimates = {name: [] for name in ["accuracy", "balanced_accuracy", "macro_f1", "cohen_kappa"]}
+    estimates = {
+        name: []
+        for name in ["accuracy", "balanced_accuracy", "macro_f1", "cohen_kappa"]
+    }
     for _ in range(iterations):
         sampled_parts = rng.choice(participants, size=len(participants), replace=True)
         sample_matrix = np.zeros((len(STAGE_ORDER), len(STAGE_ORDER)), dtype=np.int64)
@@ -811,9 +826,7 @@ def transition_stratified_metrics(
             y_pred=group["predicted_stage"].astype(str).tolist(),
             model_name=model_name,
         )
-        row["epoch_subset"] = (
-            "transition_neighborhood" if near_transition else "stable"
-        )
+        row["epoch_subset"] = "transition_neighborhood" if near_transition else "stable"
         row["transition_neighborhood_epochs"] = neighborhood_epochs
         rows.append(row)
     return pd.DataFrame(rows).drop(columns="record_id")
@@ -835,7 +848,10 @@ def confidence_analysis(
     if missing:
         raise ValueError(f"Missing canonical probability columns: {missing}")
     keys = ["record_id", "epoch_index"]
-    for table_name, table in [("predictions", predictions), ("probabilities", probabilities)]:
+    for table_name, table in [
+        ("predictions", predictions),
+        ("probabilities", probabilities),
+    ]:
         if table.duplicated(keys).any():
             raise ValueError(f"Duplicate {table_name} record/epoch rows")
     if "run_id" in predictions or "run_id" in probabilities:
@@ -862,7 +878,9 @@ def confidence_analysis(
         raise ValueError("probability rows must sum to one")
     argmax_index = np.argmax(matrix, axis=1)
     argmax_stage = np.asarray(STAGE_ORDER, dtype=object)[argmax_index]
-    if not np.array_equal(argmax_stage, merged["predicted_stage"].astype(str).to_numpy()):
+    if not np.array_equal(
+        argmax_stage, merged["predicted_stage"].astype(str).to_numpy()
+    ):
         raise ValueError("predicted_stage must match probability argmax")
     merged["confidence"] = matrix.max(axis=1)
 
@@ -916,7 +934,9 @@ def confidence_analysis(
             (probabilities_for_stage * calibration_bins).astype(int),
             calibration_bins - 1,
         )
-        observed = (merged["mapped_stage"].astype(str).to_numpy() == stage).astype(float)
+        observed = (merged["mapped_stage"].astype(str).to_numpy() == stage).astype(
+            float
+        )
         for index in range(calibration_bins):
             mask = class_bin == index
             calibration_rows.append(
@@ -939,8 +959,7 @@ def confidence_analysis(
             )
     calibration = pd.DataFrame(calibration_rows)
     calibration["absolute_calibration_error"] = (
-        calibration["mean_predicted_probability"]
-        - calibration["observed_frequency"]
+        calibration["mean_predicted_probability"] - calibration["observed_frequency"]
     ).abs()
     return {
         "epochs": merged,

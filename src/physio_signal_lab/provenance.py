@@ -64,7 +64,9 @@ def build_run_id(
         raise ValueError("code_commit must be a hexadecimal commit SHA")
     if len(config_hash) < 8 or not _HEX_RE.fullmatch(config_hash):
         raise ValueError("config_sha256 must be a hexadecimal SHA-256 value")
-    timestamp = created_at_utc.astimezone(timezone.utc).strftime(RUN_ID_TIMESTAMP_FORMAT)
+    timestamp = created_at_utc.astimezone(timezone.utc).strftime(
+        RUN_ID_TIMESTAMP_FORMAT
+    )
     return f"{timestamp}-{commit[:7].lower()}-{config_hash[:8].lower()}-{_slug(dataset_tag)}"
 
 
@@ -146,7 +148,9 @@ def build_run_manifest(
     state = git_state(repository_root)
     commit = state["commit"]
     if commit is None:
-        raise RuntimeError("Cannot create a run manifest outside a readable git checkout")
+        raise RuntimeError(
+            "Cannot create a run manifest outside a readable git checkout"
+        )
     config = _file_evidence(config_source_path)
     input_manifest = _file_evidence(input_manifest_path)
     assert config is not None
@@ -162,7 +166,9 @@ def build_run_manifest(
         "schema_version": "1.0",
         "run_id": run_id,
         "dataset_tag": _slug(dataset_tag),
-        "created_at_utc": created.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        "created_at_utc": created.astimezone(timezone.utc).isoformat(
+            timespec="seconds"
+        ),
         "command": [str(part) for part in command],
         "code_commit": commit,
         "code_branch": state["branch"],
@@ -211,14 +217,18 @@ def snapshot_git_artifacts(
 
     root = Path(repository_root).resolve()
     root_args = [str(item) for item in roots]
-    listing = _git_output(root, ["ls-tree", "-r", "--name-only", commit, "--", *root_args])
+    listing = _git_output(
+        root, ["ls-tree", "-r", "--name-only", commit, "--", *root_args]
+    )
     if listing is None:
         raise RuntimeError(f"Cannot list tracked artifacts at commit {commit}")
     rows: list[dict[str, Any]] = []
     for artifact_path in listing.splitlines():
         group = artifact_group_for_path(artifact_path, registry)
         if group is None:
-            raise ValueError(f"Tracked artifact has no declared status: {artifact_path}")
+            raise ValueError(
+                f"Tracked artifact has no declared status: {artifact_path}"
+            )
         payload = _git_bytes(root, ["show", f"{commit}:{artifact_path}"])
         rows.append(
             {

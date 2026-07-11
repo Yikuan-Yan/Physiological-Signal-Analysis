@@ -1,0 +1,29 @@
+schema_version: "1.0"
+
+release:
+  name: physio-signal-lab
+  version: 0.2.0-rc1
+  output_archive: ../../releases/physio-signal-lab-0.2.0-rc1.zip
+  source_commit: HEAD
+
+verified_runs:
+  hrv: ../../runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2
+  sleep: ../../runs/20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2
+  mit_bih: ../../runs/20260711T021634Z-3d5e6a8-b78fdcfe-mit-bih-psg-exploratory-proxy-v2
+
+include:
+  configs:
+    - ../hrv/core.yaml
+    - ../sleep_edf/default.yaml
+    - ../mit_bih_psg/default.yaml
+  manifests:
+    - ../../data/manifests/fantasia.csv
+    - ../../data/manifests/sleep_edf.csv
+    - ../../data/manifests/mit_bih_psg.csv
+  schema_dir: ../../schemas
+  model_manifests:
+    - ../../environments/yasa_worker/model_manifest.json
+  reports:
+    - ../../docs/reviews/hrv_v2_before_after_2026-07-11.md
+    - ../../docs/reviews/sleep_edf_v2_before_after_2026-07-11.md
+    - ../../docs/reviews/mit_bih_psg_v2_before_after_2026-07-11.md

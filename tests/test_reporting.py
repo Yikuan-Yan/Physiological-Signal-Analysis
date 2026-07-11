@@ -93,9 +93,7 @@ def test_remediated_hrv_gates_require_topology_and_shared_provenance():
             "f1": [1.0] * 40,
         }
     )
-    intervals = pd.DataFrame(
-        {"is_nn": [True], "exclusion_reason": [""], **identity}
-    )
+    intervals = pd.DataFrame({"is_nn": [True], "exclusion_reason": [""], **identity})
     windows = pd.DataFrame({"pnn50_fraction": [0.1], **identity})
     artifacts = pd.DataFrame(
         {

@@ -45,7 +45,9 @@ def record_summary(
         for metric in metrics:
             values = group[metric].to_numpy(dtype=np.float64)
             finite = values[np.isfinite(values)]
-            row[f"median_{metric}"] = float(np.median(finite)) if finite.size else np.nan
+            row[f"median_{metric}"] = (
+                float(np.median(finite)) if finite.size else np.nan
+            )
         rows.append(row)
     return pd.DataFrame(rows)
 

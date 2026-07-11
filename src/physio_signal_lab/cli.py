@@ -33,7 +33,11 @@ from physio_signal_lab.provenance import (
     canonical_json_sha256,
     sha256_file,
 )
-from physio_signal_lab.release import build_release_bundle
+from physio_signal_lab.release_v2 import (
+    build_release_archive,
+    load_release_spec,
+    verify_release_archive,
+)
 from physio_signal_lab.reporting import write_hrv_core_report
 
 
@@ -288,16 +292,12 @@ def build_report(args: argparse.Namespace) -> int:
 
 
 def freeze_release(args: argparse.Namespace) -> int:
-    if args.release != "hrv-core":
-        raise ValueError(f"Unsupported release: {args.release}")
-    config = load_config(args.config)
-    release_dir = build_release_bundle(
-        config,
-        config_path=args.config,
-        release_name=args.release_name,
-        output_root=args.output_root,
-    )
-    print(f"wrote {release_dir}")
+    spec = load_release_spec(args.config)
+    archive = build_release_archive(spec)
+    verification = verify_release_archive(archive)
+    print(f"wrote {archive}")
+    print(f"sha256={verification['archive_sha256']}")
+    print(f"verified_files={verification['verified_files']}")
     return 0
 
 
@@ -694,6 +694,7 @@ def run_ecg_core(args: argparse.Namespace) -> int:
     for path in sorted(item for item in pending_dir.rglob("*") if item.is_file()):
         artifacts.append(
             {
+                "schema_version": "1.0",
                 "path": (final_dir / path.relative_to(pending_dir))
                 .resolve()
                 .as_posix(),
@@ -756,10 +757,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser.set_defaults(func=build_report)
 
     release_parser = subparsers.add_parser("freeze-release")
-    release_parser.add_argument("release", choices=["hrv-core"])
-    release_parser.add_argument("--config", default="configs/hrv/core.yaml")
-    release_parser.add_argument("--release-name", default="hrv-core-v0.1.0")
-    release_parser.add_argument("--output-root", default="releases")
+    release_parser.add_argument("--config", default="configs/release/candidate.yaml")
     release_parser.set_defaults(func=freeze_release)
 
     package_parser = subparsers.add_parser("package-no-raw-data")

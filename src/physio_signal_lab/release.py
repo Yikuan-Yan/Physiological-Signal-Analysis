@@ -109,7 +109,8 @@ def _status_is_dirty(status: str | None, excluded_prefix: str | None = None) -> 
             return True
         path = line[3:].replace("\\", "/").rstrip("/")
         if excluded_prefix and (
-            path == excluded_prefix or path.startswith(f"{excluded_prefix}/")
+            path == excluded_prefix
+            or path.startswith(f"{excluded_prefix}/")
             or excluded_prefix.startswith(f"{path}/")
         ):
             continue
@@ -208,7 +209,9 @@ def build_release_bundle(
         or len(release_name_path.parts) != 1
         or release_name in {"", ".", ".."}
     ):
-        raise ValueError(f"Release name must be a single directory name: {release_name!r}")
+        raise ValueError(
+            f"Release name must be a single directory name: {release_name!r}"
+        )
 
     release_dir = Path(output_root) / release_name
     if release_dir.exists():
@@ -220,9 +223,15 @@ def build_release_bundle(
     report_source = Path(config["outputs"]["hrv_core_report_md"])
 
     bundled_records = [
-        _copy_artifact(config_source, release_dir / "config" / config_source.name, "config"),
-        _copy_artifact(manifest_source, release_dir / "manifest" / manifest_source.name, "manifest"),
-        _copy_artifact(report_source, release_dir / "report" / report_source.name, "report"),
+        _copy_artifact(
+            config_source, release_dir / "config" / config_source.name, "config"
+        ),
+        _copy_artifact(
+            manifest_source, release_dir / "manifest" / manifest_source.name, "manifest"
+        ),
+        _copy_artifact(
+            report_source, release_dir / "report" / report_source.name, "report"
+        ),
     ]
 
     checksum_records = [
@@ -231,14 +240,15 @@ def build_release_bundle(
         _file_record(Path("uv.lock"), "environment_lock"),
     ]
     checksum_records.extend(
-        _file_record(path, role=role)
-        for role, path in _result_artifacts(config)
+        _file_record(path, role=role) for role, path in _result_artifacts(config)
     )
 
     environment_path = release_dir / "environment.txt"
     environment_path.write_text("\n".join(environment_lines()) + "\n", encoding="utf-8")
     checksum_records.append(
-        _file_record(environment_path, role="environment", bundled_path="environment.txt")
+        _file_record(
+            environment_path, role="environment", bundled_path="environment.txt"
+        )
     )
 
     checksums_path = release_dir / "artifact_checksums.csv"

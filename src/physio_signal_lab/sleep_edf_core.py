@@ -39,7 +39,9 @@ from physio_signal_lab.provenance import (
 from physio_signal_lab.yasa_profile import run_yasa_worker_subprocess
 
 
-def _add_identity(frame: pd.DataFrame, *, run_id: str, config_sha256: str) -> pd.DataFrame:
+def _add_identity(
+    frame: pd.DataFrame, *, run_id: str, config_sha256: str
+) -> pd.DataFrame:
     output = frame.copy()
     output["run_id"] = run_id
     output["config_sha256"] = config_sha256
@@ -49,8 +51,11 @@ def _add_identity(frame: pd.DataFrame, *, run_id: str, config_sha256: str) -> pd
 def _worker_model_path(config: dict[str, Any], model_manifest: dict[str, Any]) -> Path:
     worker_python = Path(config["yasa"]["worker_python"])
     environment_root = worker_python.parent.parent
-    return environment_root / "Lib" / "site-packages" / str(
-        model_manifest["model_package_relative_path"]
+    return (
+        environment_root
+        / "Lib"
+        / "site-packages"
+        / str(model_manifest["model_package_relative_path"])
     )
 
 
@@ -85,9 +90,7 @@ def _metric_outputs(
             )
         )
         stage.append(stage_metrics_table(predictions, model_name=model_name))
-        counts, normalized = confusion_matrix_tables(
-            predictions, model_name=model_name
-        )
+        counts, normalized = confusion_matrix_tables(predictions, model_name=model_name)
         confusion_counts.append(counts)
         confusion_normalized.append(normalized)
     return {
@@ -184,8 +187,13 @@ def run_sleep_edf_core(
     if not model_manifest.get("quantitative_rerun_allowed"):
         raise RuntimeError(f"YASA stop gate: {model_manifest.get('stop_gate_reason')}")
     model_path = _worker_model_path(config, model_manifest)
-    if not model_path.is_file() or sha256_file(model_path) != model_manifest["model_sha256"]:
-        raise RuntimeError("Isolated YASA worker model artifact does not match manifest")
+    if (
+        not model_path.is_file()
+        or sha256_file(model_path) != model_manifest["model_sha256"]
+    ):
+        raise RuntimeError(
+            "Isolated YASA worker model artifact does not match manifest"
+        )
 
     source_selection = pd.read_csv(config["outputs"]["selection_csv"])
     selection = migrate_sleep_edf_selection(source_selection)
@@ -245,12 +253,16 @@ def run_sleep_edf_core(
             mode=evaluation["primary_window_mode"],
             epoch_seconds=epoch_seconds,
             operational_duration_s=float(evaluation["operational_duration_seconds"]),
-            reference_trim_margin_s=float(
-                evaluation["reference_trim_margin_seconds"]
-            ),
+            reference_trim_margin_s=float(evaluation["reference_trim_margin_seconds"]),
         )
         primary_labels_parts.append(primary)
-        window_rows.append({"record_id": item.record_id, "participant_id": item.participant_id, **window})
+        window_rows.append(
+            {
+                "record_id": item.record_id,
+                "participant_id": item.participant_id,
+                **window,
+            }
+        )
     full_labels = _add_identity(
         pd.concat(full_labels_parts, ignore_index=True),
         run_id=run_id,
@@ -298,7 +310,9 @@ def run_sleep_edf_core(
             or result.get("model_artifact_hash") != model_manifest["model_sha256"]
             or result.get("worker_environment_hash") != worker_hash
         ):
-            raise RuntimeError(f"YASA worker gate failed for {item.record_id}: {result}")
+            raise RuntimeError(
+                f"YASA worker gate failed for {item.record_id}: {result}"
+            )
         runtime_rows.append(result)
         prediction = pd.read_csv(predictions_path)
         probability = pd.read_csv(probabilities_path)
@@ -310,7 +324,9 @@ def run_sleep_edf_core(
     probabilities_full = pd.concat(probability_parts, ignore_index=True)
     primary_keys = primary_labels[["record_id", "epoch_index"]].drop_duplicates()
     predictions = predictions_full.merge(primary_keys, on=["record_id", "epoch_index"])
-    probabilities = probabilities_full.merge(primary_keys, on=["record_id", "epoch_index"])
+    probabilities = probabilities_full.merge(
+        primary_keys, on=["record_id", "epoch_index"]
+    )
     predictions.to_parquet(pending / "predictions.parquet", index=False)
     probabilities.to_parquet(pending / "probabilities.parquet", index=False)
     runtime = pd.DataFrame(runtime_rows)
@@ -326,7 +342,9 @@ def run_sleep_edf_core(
             primary_labels,
             frozen_stage=config["baselines"]["frozen_development_majority"]["stage"],
             fit_cohort=config["baselines"]["frozen_development_majority"]["fit_cohort"],
-            baseline_version=config["baselines"]["frozen_development_majority"]["version"],
+            baseline_version=config["baselines"]["frozen_development_majority"][
+                "version"
+            ],
         ),
         "leave_one_participant_out_majority": leave_one_participant_out_majority_predictions(
             primary_labels
@@ -365,9 +383,7 @@ def run_sleep_edf_core(
             group,
             mode="reference_trim_30m_sensitivity",
             epoch_seconds=epoch_seconds,
-            reference_trim_margin_s=float(
-                evaluation["reference_trim_margin_seconds"]
-            ),
+            reference_trim_margin_s=float(evaluation["reference_trim_margin_seconds"]),
         )
         trim_parts.append(trimmed)
     trimmed_labels = pd.concat(trim_parts, ignore_index=True)
@@ -377,9 +393,11 @@ def run_sleep_edf_core(
         model_name=model_manifest["model_name"],
     )
     for mode, frame in window_modes.items():
-        row = pooled_epoch_metrics(
-            frame, model_name=model_manifest["model_name"]
-        ).iloc[0].to_dict()
+        row = (
+            pooled_epoch_metrics(frame, model_name=model_manifest["model_name"])
+            .iloc[0]
+            .to_dict()
+        )
         row["window_mode"] = mode
         row["is_label_informed"] = mode == "reference_trim_30m_sensitivity"
         window_metric_rows.append(row)
@@ -412,9 +430,9 @@ def run_sleep_edf_core(
         ("retained_coverage.csv", confidence["retained_coverage"]),
         ("calibration.csv", confidence["classwise_calibration"]),
     ]:
-        _add_identity(
-            frame, run_id=run_id, config_sha256=config_sha256
-        ).to_csv(pending / output_name, index=False)
+        _add_identity(frame, run_id=run_id, config_sha256=config_sha256).to_csv(
+            pending / output_name, index=False
+        )
 
     sensitivity_rows = []
     probability_columns = ["prob_wake", "prob_n1", "prob_n2", "prob_n3", "prob_rem"]
@@ -453,8 +471,12 @@ def run_sleep_edf_core(
             suffixes=("_full", "_cropped"),
         )
         probability_shift = np.abs(
-            prob_compare[[f"{column}_full" for column in probability_columns]].to_numpy()
-            - prob_compare[[f"{column}_cropped" for column in probability_columns]].to_numpy()
+            prob_compare[
+                [f"{column}_full" for column in probability_columns]
+            ].to_numpy()
+            - prob_compare[
+                [f"{column}_cropped" for column in probability_columns]
+            ].to_numpy()
         )
         sensitivity_rows.append(
             {
@@ -495,6 +517,7 @@ def run_sleep_edf_core(
     manifest["config_resolved_sha256"] = canonical_json_sha256(deepcopy(config))
     manifest["result_artifacts"] = [
         {
+            "schema_version": "1.0",
             "path": (final_dir / path.relative_to(pending)).resolve().as_posix(),
             "sha256": sha256_file(path),
             "bytes": path.stat().st_size,

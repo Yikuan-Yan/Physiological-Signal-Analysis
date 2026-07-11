@@ -31,9 +31,9 @@ def inventory_model(*, include_demographics: bool) -> dict[str, object]:
         row for row in warning_rows if row["category"] == "InconsistentVersionWarning"
     ]
     feature_names = [str(item) for item in classifier.feature_name_]
-    feature_names_payload = json.dumps(
-        feature_names, separators=(",", ":")
-    ).encode("utf-8")
+    feature_names_payload = json.dumps(feature_names, separators=(",", ":")).encode(
+        "utf-8"
+    )
     return {
         "schema_version": "1.0",
         "model_name": (
@@ -78,7 +78,9 @@ def inventory_model(*, include_demographics: bool) -> dict[str, object]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inventory the exact YASA model artifact.")
+    parser = argparse.ArgumentParser(
+        description="Inventory the exact YASA model artifact."
+    )
     parser.add_argument("--include-demographics", action="store_true")
     args = parser.parse_args()
     print(

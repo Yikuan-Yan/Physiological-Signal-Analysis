@@ -104,7 +104,9 @@ def hrv_to_dict(metrics: TimeDomainHrv, *, prefix: str = "") -> dict[str, float 
     }
 
 
-def flagged_interpolate(interval_ms: np.ndarray, invalid_mask: np.ndarray) -> np.ndarray:
+def flagged_interpolate(
+    interval_ms: np.ndarray, invalid_mask: np.ndarray
+) -> np.ndarray:
     intervals = np.asarray(interval_ms, dtype=np.float64)
     if intervals.ndim != 1:
         raise ValueError("interval_ms must be one-dimensional")

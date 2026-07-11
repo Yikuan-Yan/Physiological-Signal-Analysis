@@ -109,19 +109,23 @@ def sleep_quality_metrics(
         "record_id", sort=True
     ):
         if group["epoch_index"].duplicated().any():
-            duplicates = group[group["epoch_index"].duplicated()]["epoch_index"].tolist()
-            raise ValueError(f"Duplicate sleep epoch_index values for {record_id}: {duplicates}")
+            duplicates = group[group["epoch_index"].duplicated()][
+                "epoch_index"
+            ].tolist()
+            raise ValueError(
+                f"Duplicate sleep epoch_index values for {record_id}: {duplicates}"
+            )
         by_epoch = {
             int(row["epoch_index"]): row
             for _, row in group.sort_values("epoch_index").iterrows()
         }
         max_epoch = max(by_epoch)
         timeline_indices = list(range(0, max_epoch + 1))
-        timeline: list[dict[str, Any] | None] = [by_epoch.get(index) for index in timeline_indices]
+        timeline: list[dict[str, Any] | None] = [
+            by_epoch.get(index) for index in timeline_indices
+        ]
         valid_items = [
-            item
-            for item in timeline
-            if item is not None and bool(item["included"])
+            item for item in timeline if item is not None and bool(item["included"])
         ]
         stages = [str(item[stage_column]) for item in valid_items]
         total_epochs = len(stages)
@@ -197,8 +201,7 @@ def sleep_quality_metrics(
             for item in period_valid_items
         }
         period_missing = [
-            item is None or not bool(item["included"])
-            for item in period_items
+            item is None or not bool(item["included"]) for item in period_items
         ]
         period_valid_minutes = float(len(period_valid_items)) * epoch_minutes
         period_stages = [
@@ -207,8 +210,7 @@ def sleep_quality_metrics(
             if index in period_stages_by_index
         ]
         period_is_wake = [
-            period_stages_by_index.get(index) == "WAKE"
-            for index in period_indices
+            period_stages_by_index.get(index) == "WAKE" for index in period_indices
         ]
         sleep_period_minutes = float(len(period_indices)) * epoch_minutes
         wake_after_sleep_onset_epochs = int(
@@ -219,7 +221,9 @@ def sleep_quality_metrics(
         sorted_valid_indices = [
             index for index in period_indices if index in period_stages_by_index
         ]
-        for previous_index, current_index in zip(sorted_valid_indices, sorted_valid_indices[1:]):
+        for previous_index, current_index in zip(
+            sorted_valid_indices, sorted_valid_indices[1:]
+        ):
             if current_index != previous_index + 1:
                 continue
             previous = period_stages_by_index[previous_index]
@@ -434,7 +438,9 @@ def build_yasa_discrepancy_table(
                     "reference_stage": reference_stage,
                     "yasa_stage": predicted_stage,
                     "pair_type": (
-                        "agreement" if reference_stage == predicted_stage else "discrepancy"
+                        "agreement"
+                        if reference_stage == predicted_stage
+                        else "discrepancy"
                     ),
                     "epoch_count": count,
                     "pct_record_epochs": _safe_pct(count, total),
@@ -467,9 +473,13 @@ def build_clinical_question_ranking(metrics: pd.DataFrame) -> pd.DataFrame:
         if math.isfinite(rem_latency):
             rem_score += max(0.0, (60.0 - rem_latency) / 30.0)
             rem_score += max(0.0, (rem_latency - 120.0) / 60.0)
-        architecture_score = rem_score + max(0.0, (10.0 - n3_pct) / 10.0) + max(
-            0.0,
-            (15.0 - rem_pct) / 10.0,
+        architecture_score = (
+            rem_score
+            + max(0.0, (10.0 - n3_pct) / 10.0)
+            + max(
+                0.0,
+                (15.0 - rem_pct) / 10.0,
+            )
         )
         respiratory_evidence_score = max(0.0, continuity_score - 1.0) + max(
             0.0,
@@ -508,7 +518,9 @@ def build_clinical_question_ranking(metrics: pd.DataFrame) -> pd.DataFrame:
                 "next_data_needed": "Airflow, effort, SpO2, arousals, scored apneas/hypopneas, AHI.",
             },
         ]
-        ranked = sorted(candidates, key=lambda item: item["priority_score"], reverse=True)
+        ranked = sorted(
+            candidates, key=lambda item: item["priority_score"], reverse=True
+        )
         for rank, candidate in enumerate(ranked, start=1):
             rows.append(
                 {
@@ -688,11 +700,15 @@ def build_sleep_clinical_education_report(
 
     discrepancy_rows = []
     if discrepancy is not None and not discrepancy.empty:
-        top_discrepancies = discrepancy[discrepancy["pair_type"] == "discrepancy"].sort_values(
+        top_discrepancies = discrepancy[
+            discrepancy["pair_type"] == "discrepancy"
+        ].sort_values(
             ["record_id", "epoch_count"],
             ascending=[True, False],
         )
-        for _, row in top_discrepancies.groupby("record_id", sort=True).head(4).iterrows():
+        for _, row in (
+            top_discrepancies.groupby("record_id", sort=True).head(4).iterrows()
+        ):
             discrepancy_rows.append(
                 {
                     "record": row["record_id"],
@@ -984,7 +1000,9 @@ def run_sleep_edf_clinical_education(
     yasa_predictions = None
     discrepancy = None
     if include_yasa:
-        yasa_predictions_path = scoped_sleep_edf_output_path(output_prefix, "yasa_predictions.csv")
+        yasa_predictions_path = scoped_sleep_edf_output_path(
+            output_prefix, "yasa_predictions.csv"
+        )
         if not yasa_predictions_path.exists():
             yasa_predictions_path = Path(outputs["yasa_predictions_csv"])
         yasa_predictions = pd.read_csv(yasa_predictions_path)
@@ -1007,8 +1025,12 @@ def run_sleep_edf_clinical_education(
     question_ranking = build_clinical_question_ranking(metrics)
     stage_epochs = _stage_epoch_view(labels_df, yasa_predictions)
 
-    metrics_out = scoped_sleep_edf_output_path(output_prefix, "sleep_quality_metrics.csv")
-    indicators_out = scoped_sleep_edf_output_path(output_prefix, "clinical_indicators.csv")
+    metrics_out = scoped_sleep_edf_output_path(
+        output_prefix, "sleep_quality_metrics.csv"
+    )
+    indicators_out = scoped_sleep_edf_output_path(
+        output_prefix, "clinical_indicators.csv"
+    )
     question_ranking_out = scoped_sleep_edf_output_path(
         output_prefix,
         "clinical_question_ranking.csv",
@@ -1019,8 +1041,12 @@ def run_sleep_edf_clinical_education(
         else None
     )
     report_out = scoped_sleep_edf_report_path(output_prefix, "clinical_education.md")
-    hypnogram_plot = Path("figures") / "sleep_edf" / f"{output_prefix}_hypnogram_timeline.png"
-    architecture_plot = Path("figures") / "sleep_edf" / f"{output_prefix}_sleep_architecture.png"
+    hypnogram_plot = (
+        Path("figures") / "sleep_edf" / f"{output_prefix}_hypnogram_timeline.png"
+    )
+    architecture_plot = (
+        Path("figures") / "sleep_edf" / f"{output_prefix}_sleep_architecture.png"
+    )
     for out in (
         metrics_out,
         indicators_out,

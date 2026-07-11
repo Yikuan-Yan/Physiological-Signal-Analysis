@@ -162,7 +162,10 @@ def test_sleep_cassette_selection_uses_first_available_night_and_excludes_st():
     assert selection["legacy_subject_id"].tolist() == [400, 401]
     assert selection["legacy_subject_id_deprecated"].all()
     assert selection["role"].tolist() == ["pilot", "benchmark"]
-    assert selection["psg_filename"].tolist() == ["SC4001E0-PSG.edf", "SC4011E0-PSG.edf"]
+    assert selection["psg_filename"].tolist() == [
+        "SC4001E0-PSG.edf",
+        "SC4011E0-PSG.edf",
+    ]
     assert selection["hypnogram_filename"].tolist() == [
         "SC4001EC-Hypnogram.edf",
         "SC4011EH-Hypnogram.edf",
@@ -218,7 +221,9 @@ def test_versioned_sleep_stage_mapping_is_complete_and_explicit():
     mapping = pd.DataFrame(sleep_stage_mapping_rows())
     assert set(mapping["source_label"]) == {"W", "1", "2", "3", "4", "R", "M", "?"}
     assert mapping["mapping_version"].nunique() == 1
-    assert mapping.loc[mapping["source_label"].isin(["3", "4"]), "canonical_label"].tolist() == [
+    assert mapping.loc[
+        mapping["source_label"].isin(["3", "4"]), "canonical_label"
+    ].tolist() == [
         "N3",
         "N3",
     ]
@@ -362,9 +367,9 @@ def test_majority_baselines_distinguish_oracle_and_global():
     compatibility_predictions = majority_stage_predictions(labels)
     metrics = sleep_stage_metrics(predictions, model_name="per_record_majority_oracle")
 
-    assert predictions[predictions["record_id"] == "SC4001"]["predicted_stage"].unique().tolist() == [
-        "WAKE"
-    ]
+    assert predictions[predictions["record_id"] == "SC4001"][
+        "predicted_stage"
+    ].unique().tolist() == ["WAKE"]
     assert set(predictions["baseline_type"]) == {"per_record_majority_oracle"}
     assert set(global_predictions["baseline_type"]) == {"global_majority"}
     assert set(global_predictions["predicted_stage"]) == {"WAKE"}
@@ -407,12 +412,13 @@ def test_primary_baselines_do_not_read_held_out_participant_labels():
     assert set(frozen["predicted_stage"]) == {"N2"}
     assert set(lopo.loc[lopo["participant_id"] == "p1", "predicted_stage"]) == {"N2"}
     assert set(lopo.loc[lopo["participant_id"] == "p2", "predicted_stage"]) == {"WAKE"}
-    assert set(lopo.loc[lopo["participant_id"] == "p1", "fit_cohort"]) == {
-        "p2;p3"
-    }
-    assert not lopo["fit_cohort"].str.split(";").combine(
-        lopo["participant_id"], lambda fitted, held: held in fitted
-    ).any()
+    assert set(lopo.loc[lopo["participant_id"] == "p1", "fit_cohort"]) == {"p2;p3"}
+    assert (
+        not lopo["fit_cohort"]
+        .str.split(";")
+        .combine(lopo["participant_id"], lambda fitted, held: held in fitted)
+        .any()
+    )
 
 
 def test_participant_outputs_and_hierarchical_bootstrap_are_deterministic():
@@ -459,9 +465,7 @@ def test_participant_outputs_and_hierarchical_bootstrap_are_deterministic():
     assert stages.loc[stages["stage"] == "N1", "support"].iloc[0] == 0
     assert counts.shape == normalized.shape == (5, 7)
     assert first.equals(second)
-    assert set(first["resampling_unit"]) == {
-        "participant_then_night_with_replacement"
-    }
+    assert set(first["resampling_unit"]) == {"participant_then_night_with_replacement"}
 
 
 def test_transition_neighborhood_marks_epochs_around_reference_change():
@@ -537,7 +541,9 @@ def test_confidence_analysis_validates_identity_probability_and_calibration():
 
 
 def test_yasa_stage_mapping_and_alignment():
-    assert [map_yasa_stage(stage) for stage in ["W", "WAKE", "N1", "N2", "N3", "R"]] == [
+    assert [
+        map_yasa_stage(stage) for stage in ["W", "WAKE", "N1", "N2", "N3", "R"]
+    ] == [
         "WAKE",
         "WAKE",
         "N1",
@@ -547,9 +553,24 @@ def test_yasa_stage_mapping_and_alignment():
     ]
     labels = pd.DataFrame(
         [
-            {"record_id": "SC4001", "epoch_index": 0, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 1, "mapped_stage": "N1", "included": True},
-            {"record_id": "SC4001", "epoch_index": 2, "mapped_stage": "", "included": False},
+            {
+                "record_id": "SC4001",
+                "epoch_index": 0,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 1,
+                "mapped_stage": "N1",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 2,
+                "mapped_stage": "",
+                "included": False,
+            },
         ]
     )
     predictions = pd.DataFrame(
@@ -583,7 +604,9 @@ def test_paths_from_selection_requires_exact_included_records():
         ]
     )
 
-    assert [item.record_id for item in paths_from_selection(selection, ["SC4001"])] == ["SC4001"]
+    assert [item.record_id for item in paths_from_selection(selection, ["SC4001"])] == [
+        "SC4001"
+    ]
     with pytest.raises(ValueError, match="not selected"):
         paths_from_selection(selection, ["SC4001", "SC9991"])
     with pytest.raises(ValueError, match="not selected"):
@@ -636,17 +659,72 @@ def test_yasa_profile_report_summarizes_runtime_gate_rows():
 def test_sleep_quality_metrics_compute_continuity_from_stage_epochs():
     epochs = pd.DataFrame(
         [
-            {"record_id": "SC4001", "epoch_index": 0, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 1, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 2, "mapped_stage": "N1", "included": True},
-            {"record_id": "SC4001", "epoch_index": 3, "mapped_stage": "N2", "included": True},
-            {"record_id": "SC4001", "epoch_index": 4, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 5, "mapped_stage": "N3", "included": True},
-            {"record_id": "SC4001", "epoch_index": 6, "mapped_stage": "REM", "included": True},
-            {"record_id": "SC4001", "epoch_index": 7, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 8, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 9, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 10, "mapped_stage": "", "included": False},
+            {
+                "record_id": "SC4001",
+                "epoch_index": 0,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 1,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 2,
+                "mapped_stage": "N1",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 3,
+                "mapped_stage": "N2",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 4,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 5,
+                "mapped_stage": "N3",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 6,
+                "mapped_stage": "REM",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 7,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 8,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 9,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 10,
+                "mapped_stage": "",
+                "included": False,
+            },
         ]
     )
 
@@ -682,11 +760,36 @@ def test_sleep_quality_metrics_compute_continuity_from_stage_epochs():
 def test_sleep_quality_metrics_do_not_cross_gap_transitions():
     epochs = pd.DataFrame(
         [
-            {"record_id": "SC4001", "epoch_index": 0, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 1, "mapped_stage": "N2", "included": True},
-            {"record_id": "SC4001", "epoch_index": 2, "mapped_stage": "", "included": "false"},
-            {"record_id": "SC4001", "epoch_index": 3, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 4, "mapped_stage": "REM", "included": True},
+            {
+                "record_id": "SC4001",
+                "epoch_index": 0,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 1,
+                "mapped_stage": "N2",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 2,
+                "mapped_stage": "",
+                "included": "false",
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 3,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 4,
+                "mapped_stage": "REM",
+                "included": True,
+            },
         ]
     )
 
@@ -729,9 +832,9 @@ def test_clinical_indicators_mark_disease_domains_as_not_diagnosed():
 
 
 def test_scoped_sleep_edf_output_prefix_paths_are_validated():
-    assert scoped_sleep_edf_output_path("five_record", "epoch_labels.csv").as_posix() == (
-        "results/sleep_edf/five_record_epoch_labels.csv"
-    )
+    assert scoped_sleep_edf_output_path(
+        "five_record", "epoch_labels.csv"
+    ).as_posix() == ("results/sleep_edf/five_record_epoch_labels.csv")
     assert clean_output_prefix("pilot-1") == "pilot-1"
     with pytest.raises(ValueError):
         clean_output_prefix("../bad")
@@ -740,9 +843,24 @@ def test_scoped_sleep_edf_output_prefix_paths_are_validated():
 def test_yasa_discrepancy_table_counts_stage_pairs():
     labels = pd.DataFrame(
         [
-            {"record_id": "SC4001", "epoch_index": 0, "mapped_stage": "WAKE", "included": True},
-            {"record_id": "SC4001", "epoch_index": 1, "mapped_stage": "N2", "included": True},
-            {"record_id": "SC4001", "epoch_index": 2, "mapped_stage": "REM", "included": True},
+            {
+                "record_id": "SC4001",
+                "epoch_index": 0,
+                "mapped_stage": "WAKE",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 1,
+                "mapped_stage": "N2",
+                "included": True,
+            },
+            {
+                "record_id": "SC4001",
+                "epoch_index": 2,
+                "mapped_stage": "REM",
+                "included": True,
+            },
         ]
     )
     yasa = pd.DataFrame(
@@ -836,7 +954,9 @@ def test_download_updates_and_validates_manifest_checksums(tmp_path):
         encoding="utf-8",
     )
 
-    update_manifest_checksums(manifest, records=["SC4001"], download_results=pd.DataFrame([result]))
+    update_manifest_checksums(
+        manifest, records=["SC4001"], download_results=pd.DataFrame([result])
+    )
     validation = validate_sleep_edf_manifest(manifest, records=["SC4001"])
     assert validation["exists"].tolist() == [True]
     assert validation["checksum_ok"].tolist() == [True]
@@ -866,7 +986,9 @@ def test_skipped_existing_download_does_not_update_expected_checksum(tmp_path):
         + "\n",
         encoding="utf-8",
     )
-    update_manifest_checksums(manifest, records=["SC4001"], download_results=pd.DataFrame([result]))
+    update_manifest_checksums(
+        manifest, records=["SC4001"], download_results=pd.DataFrame([result])
+    )
     validation = validate_sleep_edf_manifest(manifest, records=["SC4001"])
 
     assert validation["exists"].tolist() == [True]
