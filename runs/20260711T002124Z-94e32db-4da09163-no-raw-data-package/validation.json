@@ -1,0 +1,24 @@
+{
+  "archive_sha256": "a03372731f47e9671bf3c6d105250da5f7b1a23c3ba00c7154fd4068d70c4f40",
+  "checks": [
+    {
+      "evidence": "318 files verified",
+      "name": "archive_internal_checksums",
+      "status": "pass"
+    },
+    {
+      "evidence": "data/raw and data/interim entries = 0",
+      "name": "raw_data_exclusion",
+      "status": "pass"
+    },
+    {
+      "evidence": "manifests, selections, schemas, source, and uv.lock present",
+      "name": "required_metadata",
+      "status": "pass"
+    }
+  ],
+  "run_id": "20260711T002124Z-94e32db-4da09163-no-raw-data-package",
+  "schema_version": "1.0",
+  "source_commit": "94e32db7dd6c4cf1367113ce236dbb7c0ecd9080",
+  "status": "pass"
+}

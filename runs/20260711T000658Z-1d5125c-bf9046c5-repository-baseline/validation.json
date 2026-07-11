@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20260711T000658Z-1d5125c-bf9046c5-repository-baseline",
+  "status": "pass",
+  "checks": [
+    {
+      "name": "pytest",
+      "status": "pass",
+      "evidence": "70 passed in 17.73s",
+      "log": "logs/pytest.xml"
+    },
+    {
+      "name": "compileall",
+      "status": "pass",
+      "evidence": "python -m compileall -q src tests"
+    },
+    {
+      "name": "git_diff_check",
+      "status": "pass",
+      "evidence": "git diff --check"
+    },
+    {
+      "name": "legacy_artifact_inventory",
+      "status": "pass",
+      "evidence": "236 tracked artifacts classified; 80,695,268 reviewed bytes; inventory SHA-256 daefe59a49cdd7cb7de9df92c3c815b99378e20d9f4ec8f65f7c4cdb4b25dbc2",
+      "artifact": "artifact_inventory.csv"
+    }
+  ]
+}

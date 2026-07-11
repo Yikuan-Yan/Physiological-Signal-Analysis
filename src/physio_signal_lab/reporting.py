@@ -7,6 +7,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from physio_signal_lab.artifact_status import artifact_group_for_path, load_artifact_registry
 from physio_signal_lab.manifest import ManifestValidation, validate_manifest
 
 
@@ -187,7 +188,39 @@ def _gate_decision(gates: list[dict[str, str]]) -> str:
     return "pass"
 
 
-def build_hrv_core_report(config: dict[str, Any]) -> str:
+def _assert_report_inputs_not_invalidated(
+    config: dict[str, Any],
+    *,
+    allow_legacy_invalidated: bool,
+) -> None:
+    if allow_legacy_invalidated:
+        return
+    registry_path = config.get("provenance", {}).get("artifact_status_registry")
+    if not registry_path:
+        raise RuntimeError("HRV report requires provenance.artifact_status_registry")
+    registry = load_artifact_registry(registry_path)
+    invalidated: list[str] = []
+    for output_path in config["outputs"].values():
+        group = artifact_group_for_path(output_path, registry)
+        if group is not None and str(group["status"]) == "invalidated":
+            invalidated.append(str(output_path))
+    if invalidated:
+        raise RuntimeError(
+            "HRV report inputs are invalidated legacy artifacts. "
+            "Use explicit legacy-comparison mode only for historical review: "
+            f"{sorted(invalidated)}"
+        )
+
+
+def build_hrv_core_report(
+    config: dict[str, Any],
+    *,
+    allow_legacy_invalidated: bool = False,
+) -> str:
+    _assert_report_inputs_not_invalidated(
+        config,
+        allow_legacy_invalidated=allow_legacy_invalidated,
+    )
     outputs = config["outputs"]
     manifest_validation = validate_manifest(config["dataset"]["manifest"])
     inventory = _read_csv(outputs["inventory_csv"])
@@ -382,8 +415,19 @@ def build_hrv_core_report(config: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def write_hrv_core_report(config: dict[str, Any], output_path: str | Path | None = None) -> Path:
+def write_hrv_core_report(
+    config: dict[str, Any],
+    output_path: str | Path | None = None,
+    *,
+    allow_legacy_invalidated: bool = False,
+) -> Path:
     out = Path(output_path or config["outputs"]["hrv_core_report_md"])
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build_hrv_core_report(config), encoding="utf-8")
+    out.write_text(
+        build_hrv_core_report(
+            config,
+            allow_legacy_invalidated=allow_legacy_invalidated,
+        ),
+        encoding="utf-8",
+    )
     return out

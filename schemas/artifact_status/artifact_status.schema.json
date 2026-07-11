@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/physio-signal-lab/artifact-status-1.0.schema.json",
+  "title": "Physio Signal Lab Artifact Status Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "reviewed_source", "artifact_groups"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "reviewed_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "archive", "archive_sha256", "review", "review_sha256"],
+      "properties": {
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "archive": {"type": "string"},
+        "archive_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+        "review": {"type": "string"},
+        "review_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
+      }
+    },
+    "artifact_groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "path_patterns", "reason_codes", "source_commit", "superseded_by_run_id"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "status": {
+            "enum": ["valid", "invalidated", "provisional", "exploratory_proxy", "superseded"]
+          },
+          "path_patterns": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "reason_codes": {"type": "array", "items": {"type": "string"}},
+          "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+          "superseded_by_run_id": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}

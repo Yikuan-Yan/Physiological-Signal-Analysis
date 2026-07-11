@@ -31,6 +31,10 @@ from physio_signal_lab.io.sleep_edf import (
     validate_sleep_edf_manifest,
 )
 from physio_signal_lab.manifest import validate_manifest
+from physio_signal_lab.package_archive import (
+    build_no_raw_data_archive,
+    verify_no_raw_data_archive,
+)
 from physio_signal_lab.release import build_release_bundle
 from physio_signal_lab.reporting import write_hrv_core_report
 from physio_signal_lab.mit_bih_psg import run_mit_bih_psg_respiratory_pilot
@@ -231,7 +235,11 @@ def build_report(args: argparse.Namespace) -> int:
     if args.report != "hrv-core":
         raise ValueError(f"Unsupported report: {args.report}")
     config = load_config(args.config)
-    out = write_hrv_core_report(config, args.out)
+    out = write_hrv_core_report(
+        config,
+        args.out,
+        allow_legacy_invalidated=bool(args.allow_legacy_invalidated),
+    )
     print(f"wrote {out}")
     return 0
 
@@ -247,6 +255,20 @@ def freeze_release(args: argparse.Namespace) -> int:
         output_root=args.output_root,
     )
     print(f"wrote {release_dir}")
+    return 0
+
+
+def package_no_raw_data(args: argparse.Namespace) -> int:
+    output = build_no_raw_data_archive(
+        repository_root=args.repository_root,
+        output_path=args.output,
+        commit=args.commit,
+        prefix=args.prefix,
+    )
+    verification = verify_no_raw_data_archive(output)
+    print(f"wrote {output}")
+    print(f"sha256={verification['sha256']}")
+    print(f"verified_files={verification['verified_files']}")
     return 0
 
 
@@ -464,6 +486,7 @@ def run_ecg_core(args: argparse.Namespace) -> int:
         config=args.config,
         report="hrv-core",
         out=config["outputs"]["hrv_core_report_md"],
+        allow_legacy_invalidated=False,
     )
     build_report(report_args)
     return 0
@@ -504,6 +527,11 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser.add_argument("report", choices=["hrv-core"])
     report_parser.add_argument("--config", default="configs/hrv/core.yaml")
     report_parser.add_argument("--out", default=None)
+    report_parser.add_argument(
+        "--allow-legacy-invalidated",
+        action="store_true",
+        help="Build a historical comparison report from explicitly invalidated legacy artifacts.",
+    )
     report_parser.set_defaults(func=build_report)
 
     release_parser = subparsers.add_parser("freeze-release")
@@ -512,6 +540,13 @@ def build_parser() -> argparse.ArgumentParser:
     release_parser.add_argument("--release-name", default="hrv-core-v0.1.0")
     release_parser.add_argument("--output-root", default="releases")
     release_parser.set_defaults(func=freeze_release)
+
+    package_parser = subparsers.add_parser("package-no-raw-data")
+    package_parser.add_argument("--repository-root", default=".")
+    package_parser.add_argument("--commit", default="HEAD")
+    package_parser.add_argument("--output", required=True)
+    package_parser.add_argument("--prefix", default=None)
+    package_parser.set_defaults(func=package_no_raw_data)
 
     sleep_edf_parser = subparsers.add_parser("run-sleep-edf-preflight")
     sleep_edf_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")

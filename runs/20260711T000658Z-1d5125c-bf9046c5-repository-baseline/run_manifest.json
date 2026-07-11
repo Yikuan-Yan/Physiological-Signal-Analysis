@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20260711T000658Z-1d5125c-bf9046c5-repository-baseline",
+  "dataset_tag": "repository-baseline",
+  "created_at_utc": "2026-07-11T00:06:58+00:00",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "--junitxml=runs/20260711T000658Z-1d5125c-bf9046c5-repository-baseline/logs/pytest.xml"
+  ],
+  "code_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
+  "code_branch": "agent/reorganize-documentation-and-review",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "source_archive": {
+    "path": "Physiological-Signal-Analysis-no-data-1d5125c.zip",
+    "sha256": "9e8265a09837903710754182b31ee453e4c1e93bdb8bbf27054bc61df484a831",
+    "bytes": 25798584
+  },
+  "config_source": {
+    "path": "docs/Physiological_Signal_Analysis_Review_and_Action_Plan.md",
+    "sha256": "bf9046c5e47456fc7ba82048d41d8aeb84430543dfd23e8ca0659739e1a56be1",
+    "bytes": 70317
+  },
+  "config_resolved_sha256": null,
+  "input_manifest": {
+    "path": "artifact_status.json",
+    "sha256": "34e28db77b6b3884d2789d05a68468113215a95fe4ae903eaf2ff668aad637f6",
+    "bytes": 2450
+  },
+  "dependency_lock": {
+    "path": "uv.lock",
+    "sha256": "0b2dbcc2bc8e883087bcccd14d29e76f909ba576c6de1c0c61f454ddaf74f471",
+    "bytes": 344316
+  },
+  "python_version": "3.12.13",
+  "python_executable": ".venv/Scripts/python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "model_artifacts": [],
+  "result_artifacts": [
+    {
+      "path": "runs/20260711T000658Z-1d5125c-bf9046c5-repository-baseline/artifact_inventory.csv",
+      "sha256": "daefe59a49cdd7cb7de9df92c3c815b99378e20d9f4ec8f65f7c4cdb4b25dbc2",
+      "bytes": 83663
+    },
+    {
+      "path": "runs/20260711T000658Z-1d5125c-bf9046c5-repository-baseline/logs/pytest.xml",
+      "sha256": "85d94cb590c27a153e65d7e028eff0e446c2e999362e1d344d05222ce7dc370e",
+      "bytes": 8685
+    },
+    {
+      "path": "runs/20260711T000658Z-1d5125c-bf9046c5-repository-baseline/logs/environment.txt",
+      "sha256": "ec300de0929bd541861dc740e2444e6abcf9b97ec5e442b69f9b9957553420f7",
+      "bytes": 359
+    }
+  ],
+  "validation_status": "pass"
+}

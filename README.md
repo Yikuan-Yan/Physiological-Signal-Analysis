@@ -31,7 +31,11 @@ This repository organizes public physiological signal analysis into traceable wo
 
 ## Tracked Result Snapshot
 
-The following values are read from tracked artifacts in this repository. They are not a guarantee that a fresh clone without raw data can reproduce the full pipelines immediately.
+**Artifact warning:** the values below are historical audit evidence, not current
+quantitative baselines. HRV artifacts are `invalidated`, Sleep-EDF/YASA artifacts
+are `provisional`, and MIT-BIH PSG artifacts are `exploratory_proxy`. See
+[`ARTIFACT_STATUS.md`](ARTIFACT_STATUS.md) and
+[`artifact_status.json`](artifact_status.json) before using any tracked output.
 
 | Track | Tracked snapshot | Evidence |
 | --- | --- | --- |
@@ -39,7 +43,7 @@ The following values are read from tracked artifacts in this repository. They ar
 | Sleep-EDF | 54,587 included epochs; YASA accuracy `0.823310`, balanced accuracy `0.721763`, macro-F1 `0.658405`, kappa `0.675571` | `results/sleep_edf/twenty_record_*` |
 | MIT-BIH PSG | 10,197 annotation epochs; 3,162 sleep-only respiratory tokens; oxygen review statuses: 13 unavailable, 3 artifact review, 2 ready | `results/mit_bih_psg/all_record_*` |
 
-Detailed usage notes and audit commentary are in [`WORK_GUIDE.md`](WORK_GUIDE.md). A concise project-state summary is in [`docs/project/project_state_summary.md`](docs/project/project_state_summary.md). Dated reviews are under [`docs/reviews/`](docs/reviews/), and Chinese-language source documents are archived under [`docs/zh/`](docs/zh/).
+Detailed usage notes and audit commentary are in [`WORK_GUIDE.md`](WORK_GUIDE.md). The active remediation specification is [`docs/Physiological_Signal_Analysis_Review_and_Action_Plan.md`](docs/Physiological_Signal_Analysis_Review_and_Action_Plan.md). A concise project-state summary is in [`docs/project/project_state_summary.md`](docs/project/project_state_summary.md). Dated reviews are under [`docs/reviews/`](docs/reviews/), and Chinese-language source documents are archived under [`docs/zh/`](docs/zh/).
 
 ## Repository Layout
 
@@ -49,7 +53,7 @@ configs/                         YAML configuration for the three pipelines
   sleep_edf/default.yaml
   mit_bih_psg/default.yaml
 
-data/manifests/                  Data source, local path, and SHA-256 contracts
+data/                            Materialization contract; tracked manifests/selections
 docs/                            Durable project documentation
   project/                       Project state and historical technical reviews
   reviews/                       Dated repository reviews and audits
@@ -69,6 +73,8 @@ results/                         Tracked CSV outputs
 reports/                         Tracked Markdown reports
 figures/                         Tracked figures
 releases/hrv-core-v0.1.0/        Existing HRV provenance bundle
+runs/                            Immutable run manifests, validation, and audit evidence
+schemas/                         Versioned machine-readable contracts
 ```
 
 ## Environment

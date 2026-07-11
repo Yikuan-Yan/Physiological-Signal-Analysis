@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/physio-signal-lab/run-manifest-1.0.schema.json",
+  "title": "Physio Signal Lab Run Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "dataset_tag",
+    "created_at_utc",
+    "command",
+    "code_commit",
+    "code_dirty",
+    "config_source",
+    "input_manifest",
+    "dependency_lock",
+    "python_version",
+    "platform",
+    "model_artifacts",
+    "result_artifacts",
+    "validation_status"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7}-[0-9a-f]{8}-[a-z0-9-]+$"
+    },
+    "dataset_tag": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "created_at_utc": {"type": "string", "format": "date-time"},
+    "command": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "code_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "code_branch": {"type": ["string", "null"]},
+    "code_dirty": {"type": "boolean"},
+    "code_status_porcelain": {"type": "string"},
+    "source_archive": {"$ref": "#/$defs/nullableFileEvidence"},
+    "config_source": {"$ref": "#/$defs/fileEvidence"},
+    "config_resolved_sha256": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "input_manifest": {"$ref": "#/$defs/fileEvidence"},
+    "dependency_lock": {"$ref": "#/$defs/fileEvidence"},
+    "python_version": {"type": "string"},
+    "python_executable": {"type": "string"},
+    "platform": {"type": "string"},
+    "model_artifacts": {"type": "array", "items": {"$ref": "#/$defs/fileEvidence"}},
+    "result_artifacts": {"type": "array", "items": {"$ref": "#/$defs/fileEvidence"}},
+    "validation_status": {
+      "enum": ["pending", "pass", "warning", "fail", "not_run"]
+    }
+  },
+  "$defs": {
+    "fileEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "bytes"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "nullableFileEvidence": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/fileEvidence"}
+      ]
+    }
+  }
+}

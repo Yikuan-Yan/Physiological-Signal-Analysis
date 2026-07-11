@@ -1,0 +1,45 @@
+{
+  "code_branch": "remediation/p0-scientific-validity",
+  "code_commit": "94e32db7dd6c4cf1367113ce236dbb7c0ecd9080",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "command": [
+    "physio-signal-lab",
+    "package-no-raw-data",
+    "--commit",
+    "HEAD",
+    "--output",
+    "Physiological-Signal-Analysis-no-raw-data-94e32db.zip"
+  ],
+  "config_resolved_sha256": null,
+  "config_source": {
+    "bytes": 1096,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/schemas/package/package_manifest.schema.json",
+    "sha256": "4da0916365cc643dd3a339c4ff4bacb00b5d64fda243c594df1d0ba8cb58b412"
+  },
+  "created_at_utc": "2026-07-11T00:21:24+00:00",
+  "dataset_tag": "no-raw-data-package",
+  "dependency_lock": {
+    "bytes": 344316,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/uv.lock",
+    "sha256": "0b2dbcc2bc8e883087bcccd14d29e76f909ba576c6de1c0c61f454ddaf74f471"
+  },
+  "input_manifest": {
+    "bytes": 817,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/data/selections/selection_registry.json",
+    "sha256": "4c6a70e9557573f1ce42b1a4e35e458bfba5953bd8fdecd635176679db4b0532"
+  },
+  "model_artifacts": [],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_executable": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/.venv/Scripts/python.exe",
+  "python_version": "3.12.13",
+  "result_artifacts": [],
+  "run_id": "20260711T002124Z-94e32db-4da09163-no-raw-data-package",
+  "schema_version": "1.0",
+  "source_archive": {
+    "bytes": 25902069,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/Physiological-Signal-Analysis-no-raw-data-94e32db.zip",
+    "sha256": "a03372731f47e9671bf3c6d105250da5f7b1a23c3ba00c7154fd4068d70c4f40"
+  },
+  "validation_status": "pass"
+}
