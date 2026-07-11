@@ -1,4 +1,6 @@
 import math
+import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -12,15 +14,21 @@ from physio_signal_lab.io.mit_bih_psg import (
 from physio_signal_lab.mit_bih_psg import (
     _count_threshold_segments,
     _count_desaturation_events,
+    _count_desaturation_events_v2,
     _pre_event_rolling_baseline,
     _sleep_sample_mask,
     build_dataset_decision_report,
-    clinical_indicators,
+    channel_qc_window,
     dataset_readiness,
+    exploratory_indicators,
     oxygen_artifact_review,
     parse_aux_note,
+    read_annotation_epochs,
     respiratory_metrics,
+    scale_spo2,
+    spo2_artifact_masks,
     source_ahi_alignment,
+    summarize_channel_quality,
 )
 
 
@@ -32,6 +40,98 @@ STAGE_MAPPING = {
     "4": "N3",
     "R": "REM",
 }
+
+
+def test_read_annotation_epochs_separates_sequence_and_absolute_coordinates(
+    monkeypatch,
+):
+    fake_wfdb = SimpleNamespace(
+        rdheader=lambda _: SimpleNamespace(fs=1.0),
+        rdann=lambda *_: SimpleNamespace(sample=[780], aux_note=["2 H"]),
+    )
+    monkeypatch.setitem(sys.modules, "wfdb", fake_wfdb)
+
+    epochs = read_annotation_epochs(
+        record_id="slp16",
+        raw_dir="unused",
+        epoch_seconds=30.0,
+        stage_mapping=STAGE_MAPPING,
+        excluded_stage_tokens={"MT"},
+        grid_tolerance_seconds=0.001,
+    )
+
+    row = epochs.iloc[0]
+    assert row["annotation_sequence_index"] == 0
+    assert row["absolute_epoch_index"] == 26
+    assert row["onset_sample"] == 780
+    assert row["grid_alignment_error_seconds"] == pytest.approx(0.0)
+    assert "epoch_index" not in epochs
+
+
+def test_read_annotation_epochs_rejects_off_grid_annotation(monkeypatch):
+    fake_wfdb = SimpleNamespace(
+        rdheader=lambda _: SimpleNamespace(fs=1.0),
+        rdann=lambda *_: SimpleNamespace(sample=[781], aux_note=["2"]),
+    )
+    monkeypatch.setitem(sys.modules, "wfdb", fake_wfdb)
+
+    with pytest.raises(ValueError, match="Off-grid MIT-BIH annotation"):
+        read_annotation_epochs(
+            record_id="slp16",
+            raw_dir="unused",
+            epoch_seconds=30.0,
+            stage_mapping=STAGE_MAPPING,
+            excluded_stage_tokens={"MT"},
+            grid_tolerance_seconds=0.001,
+        )
+
+
+def test_whole_record_qc_detects_late_dropout_and_clipping():
+    fs = 10.0
+    clean = np.sin(np.linspace(0.0, 30.0, 600, endpoint=False))
+    late_dropout = np.zeros(600)
+    clipped = clean.copy()
+    clipped[-100:] = float(clipped.max())
+    rows = []
+    for window_index, signal in enumerate([clean, late_dropout, clipped]):
+        metrics = channel_qc_window(
+            signal,
+            fs=fs,
+            flatline_tolerance=1e-9,
+            flatline_min_seconds=5.0,
+            clipping_min_seconds=5.0,
+        )
+        rows.append(
+            {
+                "record_id": "fixture",
+                "channel_index": 0,
+                "channel_name": "Resp",
+                "unit": "l",
+                "sampling_rate_hz": fs,
+                "record_duration_hours": 0.05,
+                "is_respiration_channel": True,
+                "is_spo2_channel": False,
+                "window_index": window_index,
+                "window_start_seconds": window_index * 60.0,
+                "window_duration_seconds": 60.0,
+                **metrics,
+            }
+        )
+    windows = pd.DataFrame(rows)
+    summary = summarize_channel_quality(
+        windows,
+        max_missing_fraction=0.01,
+        max_flatline_fraction=0.05,
+        max_clipped_fraction=0.01,
+        min_valid_fraction=0.95,
+    ).iloc[0]
+
+    assert windows.iloc[0]["valid_fraction"] > 0.99
+    assert windows.iloc[1]["flatline_fraction"] > 0.99
+    assert windows.iloc[2]["clipped_fraction"] > 0.15
+    assert summary["window_count"] == 3
+    assert summary["longest_dropout_seconds"] >= 60.0
+    assert summary["qc_status"] == "review_required"
 
 
 def test_mit_bih_checksum_update_ignores_skipped_existing_files(tmp_path):
@@ -147,10 +247,15 @@ def test_respiratory_metrics_count_sleep_events_per_sleep_hour():
     assert row["sleep_minutes"] == pytest.approx(1.0)
     assert row["sleep_respiratory_event_count"] == 2
     assert row["all_epoch_respiratory_event_count"] == 3
-    assert row["ahi_style_events_per_sleep_hour"] == pytest.approx(120.0)
-    assert row["obstructive_apnea_events_per_sleep_hour"] == pytest.approx(60.0)
-    assert row["hypopnea_events_per_sleep_hour"] == pytest.approx(60.0)
-    assert row["ahi_style_learning_severity"] == "severe_range"
+    assert row["annotation_event_burden_per_hour_proxy"] == pytest.approx(120.0)
+    assert row["obstructive_apnea_annotation_tokens_per_sleep_hour_proxy"] == (
+        pytest.approx(60.0)
+    )
+    assert row["hypopnea_annotation_tokens_per_sleep_hour_proxy"] == pytest.approx(
+        60.0
+    )
+    assert row["proxy_burden_bin"] == "high_proxy_burden"
+    assert "no_event_duration_or_merge" in row["proxy_limitations"]
     assert row["source_ahi_alignment_status"] == "needs_manual_review"
 
 
@@ -174,8 +279,10 @@ def test_respiratory_metrics_return_nan_when_no_sleep_epochs():
 
     metrics = respiratory_metrics(epochs, source_reported_ahi={}, epoch_seconds=30.0)
 
-    assert math.isnan(float(metrics.iloc[0]["ahi_style_events_per_sleep_hour"]))
-    assert metrics.iloc[0]["ahi_style_learning_severity"] == "unavailable"
+    assert math.isnan(
+        float(metrics.iloc[0]["annotation_event_burden_per_hour_proxy"])
+    )
+    assert metrics.iloc[0]["proxy_burden_bin"] == "unavailable"
 
 
 def test_source_ahi_alignment_separates_estimated_source_records():
@@ -183,29 +290,29 @@ def test_source_ahi_alignment_separates_estimated_source_records():
         [
             {
                 "record_id": "slp67x",
-                "ahi_style_events_per_sleep_hour": 79.0,
+                "annotation_event_burden_per_hour_proxy": 79.0,
                 "source_reported_ahi": 0.7,
-                "ahi_style_minus_source_reported_ahi": 78.3,
+                "annotation_proxy_minus_source_reported_ahi": 78.3,
                 "source_ahi_alignment_status": "needs_manual_review",
                 "source_ahi_note": "",
                 "sleep_respiratory_event_count": 54,
                 "sleep_hours": 0.6833333333333333,
-                "hypopnea_events_per_sleep_hour": 60.0,
-                "obstructive_apnea_events_per_sleep_hour": 19.0,
-                "central_apnea_events_per_sleep_hour": 0.0,
+                "hypopnea_annotation_tokens_per_sleep_hour_proxy": 60.0,
+                "obstructive_apnea_annotation_tokens_per_sleep_hour_proxy": 19.0,
+                "central_apnea_annotation_tokens_per_sleep_hour_proxy": 0.0,
             },
             {
                 "record_id": "slp41",
-                "ahi_style_events_per_sleep_hour": 0.0,
+                "annotation_event_burden_per_hour_proxy": 0.0,
                 "source_reported_ahi": 60.0,
-                "ahi_style_minus_source_reported_ahi": -60.0,
+                "annotation_proxy_minus_source_reported_ahi": -60.0,
                 "source_ahi_alignment_status": "source_ahi_estimated_annotation_unavailable",
                 "source_ahi_note": "estimated_from_visual_review_apnea_annotations_unavailable",
                 "sleep_respiratory_event_count": 0,
                 "sleep_hours": 2.0,
-                "hypopnea_events_per_sleep_hour": 0.0,
-                "obstructive_apnea_events_per_sleep_hour": 0.0,
-                "central_apnea_events_per_sleep_hour": 0.0,
+                "hypopnea_annotation_tokens_per_sleep_hour_proxy": 0.0,
+                "obstructive_apnea_annotation_tokens_per_sleep_hour_proxy": 0.0,
+                "central_apnea_annotation_tokens_per_sleep_hour_proxy": 0.0,
             },
         ]
     )
@@ -219,15 +326,16 @@ def test_source_ahi_alignment_separates_estimated_source_records():
     assert "do not interpret annotation burden" in by_record.loc["slp41", "review_focus"]
 
 
-def test_clinical_indicators_mark_missing_spo2_boundary():
+def test_exploratory_indicators_use_only_proxy_scoped_semantics():
     metrics = pd.DataFrame(
         [
             {
                 "record_id": "slp01a",
-                "ahi_style_events_per_sleep_hour": 17.0,
-                "ahi_style_learning_severity": "moderate_range",
-                "ahi_style_minus_source_reported_ahi": 2.0,
+                "annotation_event_burden_per_hour_proxy": 17.0,
+                "proxy_burden_bin": "mid_proxy_burden",
+                "annotation_proxy_minus_source_reported_ahi": 2.0,
                 "source_ahi_alignment_status": "roughly_aligned",
+                "proxy_limitations": "annotation_token_count",
             }
         ]
     )
@@ -238,16 +346,20 @@ def test_clinical_indicators_mark_missing_spo2_boundary():
                 "is_respiration_channel": True,
                 "is_spo2_channel": False,
                 "has_dynamic_signal": True,
+                "qc_status": "pass",
             }
         ]
     )
 
-    indicators = clinical_indicators(metrics, quality)
+    indicators = exploratory_indicators(metrics, quality)
 
     statuses = set(indicators["status"])
-    assert "screen_positive_learning_signal" in statuses
-    assert "not_available_in_record" in statuses
-    assert "educational_question_only" in statuses
+    assert "available" in statuses
+    assert "unavailable" in statuses
+    assert not any("screen" in status for status in statuses)
+    assert "annotation_event_burden_per_hour_proxy" in set(
+        indicators["indicator_proxy"]
+    )
 
 
 def test_count_threshold_segments_enforces_minimum_duration():
@@ -266,9 +378,21 @@ def test_count_threshold_segments_enforces_minimum_duration():
 def test_sleep_sample_mask_keeps_wake_samples_out_and_clips_epochs():
     epochs = pd.DataFrame(
         [
-            {"included_sleep": False, "onset_seconds": 0.0, "epoch_seconds": 2.0},
-            {"included_sleep": True, "onset_seconds": 2.0, "epoch_seconds": 3.0},
-            {"included_sleep": True, "onset_seconds": 6.0, "epoch_seconds": 10.0},
+            {
+                "included_sleep": False,
+                "onset_seconds": 0.0,
+                "epoch_duration_seconds": 2.0,
+            },
+            {
+                "included_sleep": True,
+                "onset_seconds": 2.0,
+                "epoch_duration_seconds": 3.0,
+            },
+            {
+                "included_sleep": True,
+                "onset_seconds": 6.0,
+                "epoch_duration_seconds": 10.0,
+            },
         ]
     )
 
@@ -305,15 +429,96 @@ def test_pre_event_desaturation_scorer_uses_local_baseline_and_sleep_scope():
     assert seconds == pytest.approx(3.0)
 
 
-def test_clinical_indicators_include_oxygen_desaturation_when_available():
+def test_spo2_scaling_requires_explicit_supported_units():
+    percent, provenance, status = scale_spo2(np.array([95.0]), unit="%")
+    fraction, fraction_provenance, fraction_status = scale_spo2(
+        np.array([0.95]), unit="fraction"
+    )
+    ambiguous, ambiguous_provenance, ambiguous_status = scale_spo2(
+        np.array([95.0]), unit=""
+    )
+
+    np.testing.assert_array_equal(percent, [95.0])
+    np.testing.assert_array_equal(fraction, [95.0])
+    np.testing.assert_array_equal(ambiguous, [95.0])
+    assert provenance == "header_unit_percent_identity"
+    assert fraction_provenance == "header_unit_fraction_times_100"
+    assert status == fraction_status == "confirmed"
+    assert ambiguous_provenance == "ambiguous_or_unsupported_header_unit"
+    assert ambiguous_status == "review_required"
+
+
+def test_spo2_artifact_masks_exclude_dropout_flatline_and_clipping():
+    signal = np.r_[
+        np.linspace(94.0, 97.0, 20),
+        np.full(10, np.nan),
+        np.full(10, 95.0),
+        np.full(10, 100.0),
+    ]
+    masks = spo2_artifact_masks(
+        signal,
+        fs=1.0,
+        plausible_min_pct=40.0,
+        plausible_max_pct=100.0,
+        flatline_tolerance_pct=0.01,
+        flatline_min_seconds=5.0,
+        clipping_min_seconds=5.0,
+    )
+
+    assert masks["dropout"][20:30].all()
+    assert masks["flatline"][30:40].all()
+    assert masks["clipping"][40:50].all()
+    assert not masks["valid"][20:].any()
+
+
+def test_v2_desaturation_rule_requires_recovery_and_merges_short_gap():
+    signal = np.array([96, 96, 92, 92, 96, 92, 92, 96, 96], dtype=float)
+    baseline = np.full(signal.shape, 96.0)
+    valid = np.ones(signal.shape, dtype=bool)
+    scope = np.ones(signal.shape, dtype=bool)
+
+    count, seconds = _count_desaturation_events_v2(
+        signal,
+        baseline=baseline,
+        valid=valid,
+        scope=scope,
+        fs=1.0,
+        drop_pct=3.0,
+        min_duration_seconds=3.0,
+        recovery_pct=2.0,
+        recovery_window_seconds=2.0,
+        refractory_seconds=1.0,
+        merge_gap_seconds=1.0,
+    )
+    no_recovery_count, _ = _count_desaturation_events_v2(
+        np.array([96, 96, 92, 92, 92], dtype=float),
+        baseline=np.full(5, 96.0),
+        valid=np.ones(5, dtype=bool),
+        scope=np.ones(5, dtype=bool),
+        fs=1.0,
+        drop_pct=3.0,
+        min_duration_seconds=2.0,
+        recovery_pct=2.0,
+        recovery_window_seconds=2.0,
+        refractory_seconds=1.0,
+        merge_gap_seconds=1.0,
+    )
+
+    assert count == 1
+    assert seconds == pytest.approx(5.0)
+    assert no_recovery_count == 0
+
+
+def test_exploratory_indicators_include_oxygen_proxy_when_available():
     metrics = pd.DataFrame(
         [
             {
                 "record_id": "slp59",
-                "ahi_style_events_per_sleep_hour": 55.3,
-                "ahi_style_learning_severity": "severe_range",
-                "ahi_style_minus_source_reported_ahi": 0.0,
+                "annotation_event_burden_per_hour_proxy": 55.3,
+                "proxy_burden_bin": "high_proxy_burden",
+                "annotation_proxy_minus_source_reported_ahi": 0.0,
                 "source_ahi_alignment_status": "roughly_aligned",
+                "proxy_limitations": "annotation_token_count",
             }
         ]
     )
@@ -324,6 +529,7 @@ def test_clinical_indicators_include_oxygen_desaturation_when_available():
                 "is_respiration_channel": True,
                 "is_spo2_channel": True,
                 "has_dynamic_signal": True,
+                "qc_status": "pass",
             }
         ]
     )
@@ -332,26 +538,24 @@ def test_clinical_indicators_include_oxygen_desaturation_when_available():
             {
                 "record_id": "slp59",
                 "oxygen_status": "available",
-                "sleep_odi_3pct_events_per_hour": 12.5,
-                "sleep_odi_4pct_events_per_hour": 7.5,
-                "sleep_desaturation_3pct_events_per_sleep_hour_proxy": 14.5,
+                "sleep_desaturation_3pct_events_per_valid_hour_v2_proxy": 12.5,
+                "sleep_desaturation_4pct_events_per_valid_hour_v2_proxy": 7.5,
+                "sleep_desaturation_3pct_events_per_sleep_hour_proxy": 12.5,
                 "desaturation_3pct_events_per_sleep_hour_proxy": 99.9,
-                "time_below_90pct_pct_sleep": 2.5,
-                "time_below_90pct_pct_recording": 88.8,
+                "time_below_90pct_pct_sleep_proxy": 2.5,
+                "time_below_90pct_pct_recording_proxy": 88.8,
             }
         ]
     )
 
-    indicators = clinical_indicators(metrics, quality, oxygen)
-    oxygen_row = indicators[indicators["indicator"] == "spo2_desaturation_burden"].iloc[0]
+    indicators = exploratory_indicators(metrics, quality, oxygen)
+    oxygen_row = indicators[
+        indicators["indicator_proxy"]
+        == "sleep_desaturation_3pct_events_per_sleep_hour_proxy"
+    ].iloc[0]
 
-    assert oxygen_row["status"] == "oxygen_desaturation_available"
-    assert "12.5" in oxygen_row["evidence"]
-    assert "7.5" in oxygen_row["evidence"]
-    assert "2.5" in oxygen_row["evidence"]
-    assert "14.5" not in oxygen_row["evidence"]
-    assert "99.9" not in oxygen_row["evidence"]
-    assert "88.8" not in oxygen_row["evidence"]
+    assert oxygen_row["status"] == "available"
+    assert oxygen_row["evidence"] == "3% desaturation proxy: 12.5."
 
 
 def test_oxygen_artifact_review_flags_implausible_or_disagreeing_odi():
@@ -360,11 +564,11 @@ def test_oxygen_artifact_review_flags_implausible_or_disagreeing_odi():
             {
                 "record_id": "slp66",
                 "oxygen_status": "available",
-                "sleep_plausible_fraction_pct": 91.0,
-                "min_spo2_pct": 48.0,
-                "time_below_90pct_pct_sleep": 42.0,
-                "sleep_odi_3pct_events_per_hour": 53.2,
-                "sleep_odi_4pct_events_per_hour": 24.1,
+                "sleep_valid_fraction_pct": 91.0,
+                "min_spo2_pct_proxy": 48.0,
+                "time_below_90pct_pct_sleep_proxy": 42.0,
+                "sleep_desaturation_3pct_events_per_valid_hour_v2_proxy": 53.2,
+                "sleep_desaturation_4pct_events_per_valid_hour_v2_proxy": 24.1,
                 "sleep_desaturation_3pct_events_per_sleep_hour_proxy": 10.0,
             },
             {
@@ -385,9 +589,9 @@ def test_oxygen_artifact_review_flags_implausible_or_disagreeing_odi():
 def test_dataset_readiness_separates_ready_and_manual_review_records():
     metrics = pd.DataFrame(
         [
-            {"record_id": "slp60", "ahi_style_learning_severity": "severe_range"},
-            {"record_id": "slp66", "ahi_style_learning_severity": "severe_range"},
-            {"record_id": "slp41", "ahi_style_learning_severity": "minimal_range"},
+            {"record_id": "slp60", "proxy_burden_bin": "high_proxy_burden"},
+            {"record_id": "slp66", "proxy_burden_bin": "high_proxy_burden"},
+            {"record_id": "slp41", "proxy_burden_bin": "low_proxy_burden"},
         ]
     )
     source_alignment = pd.DataFrame(
@@ -396,19 +600,19 @@ def test_dataset_readiness_separates_ready_and_manual_review_records():
                 "record_id": "slp60",
                 "alignment_status": "roughly_aligned",
                 "review_priority": "low",
-                "delta_events_per_sleep_hour": 2.0,
+                "delta_proxy_vs_source_ahi": 2.0,
             },
             {
                 "record_id": "slp66",
                 "alignment_status": "needs_manual_review",
                 "review_priority": "manual_review_high",
-                "delta_events_per_sleep_hour": 34.0,
+                "delta_proxy_vs_source_ahi": 34.0,
             },
             {
                 "record_id": "slp41",
                 "alignment_status": "source_ahi_estimated_annotation_unavailable",
                 "review_priority": "separate_source_review",
-                "delta_events_per_sleep_hour": math.nan,
+                "delta_proxy_vs_source_ahi": math.nan,
             },
         ]
     )
@@ -458,19 +662,19 @@ def test_dataset_readiness_separates_ready_and_manual_review_records():
     ).set_index("record_id")
 
     assert (
-        readiness.loc["slp60", "clinical_style_example_tier"]
+        readiness.loc["slp60", "exploratory_evidence_tier"]
         == "respiratory_plus_oxygen_learning_ready"
     )
     assert readiness.loc["slp60", "oxygen_learning_ready"]
     assert (
-        readiness.loc["slp66", "clinical_style_example_tier"]
+        readiness.loc["slp66", "exploratory_evidence_tier"]
         == "manual_source_alignment_needed"
     )
     assert "source_ahi_alignment_needs_manual_review" in readiness.loc[
         "slp66",
         "main_limitations",
     ]
-    assert readiness.loc["slp41", "clinical_style_example_tier"] == "source_context_only"
+    assert readiness.loc["slp41", "exploratory_evidence_tier"] == "source_context_only"
 
     decision = build_dataset_decision_report(
         records=["slp60", "slp66", "slp41"],
