@@ -14,6 +14,7 @@ from physio_signal_lab.io.sleep_edf import (
     build_sleep_cassette_selection,
     download_file,
     extract_edf_filenames,
+    migrate_sleep_edf_selection,
     parse_sleep_edf_filename,
     update_manifest_checksums,
     validate_sleep_edf_manifest,
@@ -166,6 +167,27 @@ def test_sleep_cassette_selection_uses_first_available_night_and_excludes_st():
         "SC4011EH-Hypnogram.edf",
     ]
     assert "ST7011J0-PSG.edf" not in selection["psg_filename"].tolist()
+
+
+def test_legacy_selection_migration_preserves_recording_and_corrects_participant():
+    legacy = pd.DataFrame(
+        {
+            "recording_id": ["SC4001", "SC4002"],
+            "subject_id": [400, 400],
+            "night": [1, 2],
+            "psg_filename": ["SC4001E0-PSG.edf", "SC4002E0-PSG.edf"],
+            "hypnogram_filename": [
+                "SC4001EC-Hypnogram.edf",
+                "SC4002EC-Hypnogram.edf",
+            ],
+        }
+    )
+    migrated = migrate_sleep_edf_selection(legacy)
+    assert migrated["subject_id"].tolist() == [0, 0]
+    assert migrated["participant_id"].tolist() == ["SC4-00", "SC4-00"]
+    assert migrated["night_id"].tolist() == [1, 2]
+    assert migrated["legacy_subject_id"].tolist() == [400, 400]
+    assert "night" not in migrated
 
 
 def test_sleep_stage_mapping_and_epoch_alignment():

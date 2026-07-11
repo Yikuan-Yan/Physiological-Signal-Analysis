@@ -198,6 +198,38 @@ def build_sleep_cassette_selection(
     return pd.DataFrame(rows)
 
 
+def migrate_sleep_edf_selection(selection: pd.DataFrame) -> pd.DataFrame:
+    required = {"recording_id", "psg_filename", "hypnogram_filename"}
+    missing = sorted(required - set(selection.columns))
+    if missing:
+        raise ValueError(f"Missing Sleep-EDF selection columns: {missing}")
+    rows = []
+    for _, row in selection.iterrows():
+        psg = parse_sleep_edf_filename(str(row["psg_filename"]))
+        hypnogram = parse_sleep_edf_filename(str(row["hypnogram_filename"]))
+        if psg.kind != "PSG" or hypnogram.kind != "Hypnogram":
+            raise ValueError("Sleep-EDF selection file roles are inconsistent")
+        if psg.recording_id != hypnogram.recording_id:
+            raise ValueError("Sleep-EDF PSG/Hypnogram recording IDs do not match")
+        if str(row["recording_id"]) != psg.recording_id:
+            raise ValueError("Sleep-EDF selection recording_id disagrees with filename")
+        migrated = row.to_dict()
+        migrated.update(
+            {
+                "cohort_code": psg.cohort_code,
+                "series_id": psg.series_id,
+                "subject_id": psg.subject_id,
+                "participant_id": psg.participant_id,
+                "night_id": psg.night_id,
+                "legacy_subject_id": psg.legacy_subject_id,
+                "legacy_subject_id_deprecated": True,
+            }
+        )
+        migrated.pop("night", None)
+        rows.append(migrated)
+    return pd.DataFrame(rows)
+
+
 def _selection_download_rows(selection: pd.DataFrame) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     for _, row in selection.iterrows():
