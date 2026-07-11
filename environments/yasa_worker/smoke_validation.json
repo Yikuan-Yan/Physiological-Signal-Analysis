@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "status": "pass",
+  "records": [
+    {
+      "record_id": "SC4001",
+      "channel_profile": "EEG Fpz-Cz + EOG horizontal + EMG submental",
+      "predicted_epochs": 10,
+      "probability_rows": 10,
+      "probability_sum_max_error": 4.440892098500626e-16,
+      "class_columns_complete": true,
+      "warnings": [],
+      "deterministic_predictions": true,
+      "deterministic_probabilities": true,
+      "predictions_sha256": "0744917844d77662c06cfa4d04c0cf46c49e274b193d189801d69c75412f54c2",
+      "probabilities_sha256": "941cc0eae84885c866593aa0ef2c0e2c6fe13d4d3a03bfe1ed5f5305ccaa4344"
+    },
+    {
+      "record_id": "SC4011",
+      "channel_profile": "EEG Fpz-Cz + EOG horizontal + EMG submental",
+      "predicted_epochs": 10,
+      "probability_rows": 10,
+      "probability_sum_max_error": 3.3306690738754696e-16,
+      "class_columns_complete": true,
+      "warnings": [],
+      "deterministic_predictions": true,
+      "deterministic_probabilities": true,
+      "predictions_sha256": "1f522368343eae3b25d7f8e37dee73fcef990d76c6eef6d239f7ce5f541c47b3",
+      "probabilities_sha256": "dbc659042f50c4f1caf9f0d7363699cc6e927fb47032794e9f7e967ff8228736"
+    }
+  ],
+  "model_artifact_hash": "3d27d440c94c61d8013c81c91693ad88810af2ddae85b62f4bc797f6e2464beb",
+  "worker_environment_hash": "0002adcf3f8c20cad69b16ccf8ae5b41543e2b68ca16e575d7b614ff4ab60b7b",
+  "worker_runtime": {
+    "python": "3.9.25",
+    "yasa": "0.6.5",
+    "scikit_learn": "0.24.2"
+  },
+  "input_crop_seconds": 300.0,
+  "window_mode": "cropped_input_smoke"
+}

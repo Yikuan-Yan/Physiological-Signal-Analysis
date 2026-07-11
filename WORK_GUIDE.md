@@ -32,7 +32,7 @@ This repository is not a single-algorithm demo. It tries to make public physiolo
 The current implementation covers three domains:
 
 1. ECG / HRV method validation: R-peak detector benchmark, RR/NN construction, time/frequency-domain HRV, artifact sensitivity, and record-level uncertainty.
-2. Sleep staging evaluation: Sleep-EDF R&K annotations mapped to five classes, global-majority baseline, YASA staging, sleep-quality metrics, and discrepancy analysis.
+2. Sleep staging evaluation: versioned Sleep-EDF R&K mapping, participant-safe baselines, hierarchical uncertainty, isolated YASA staging, and calibration analysis.
 3. Respiratory / SpO2 educational analysis: MIT-BIH PSG `.st` annotation parsing, AHI-style burden, source-AHI alignment, ODI proxy, event windows, and dataset-readiness gates.
 
 ### 2.2 Dataset Background
@@ -40,7 +40,7 @@ The current implementation covers three domains:
 These facts come from official dataset documentation and should not be treated as claims newly proven by this repository.
 
 - [Fantasia Database v1.0.0](https://physionet.org/content/fantasia/1.0.0/) contains approximately two hours of resting ECG and respiration data from 20 young and 20 elderly healthy subjects, with beat annotations. This repository uses all 40 records.
-- [Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) contains whole-night PSG with R&K scored hypnograms. This repository selects the first available Sleep Cassette night for subjects 400-419, for 20 records.
+- [Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) contains whole-night PSG with R&K scored hypnograms. This repository selects the first available Sleep Cassette night for subjects 00-19 in series 4, for 20 records. Legacy IDs 400-419 incorrectly concatenated series and subject fields and are deprecated.
 - [MIT-BIH Polysomnographic Database v1.0.0](https://physionet.org/content/slpdb/1.0.0/) lists 18 records. This repository covers all 18 and separately identifies the pilot subset and records with an oxygen channel.
 
 ### 2.3 Intended Audience
@@ -274,7 +274,7 @@ flowchart TD
 
 ### 8.2 Selection And Timeline
 
-The current selected set covers the first available Sleep Cassette night for subjects 400-419. Annotation expansion derives `epoch_index` from real onset time and checks non-grid onset, overlap, and gaps.
+The corrected selected set covers the first available Sleep Cassette night for participants `SC4-00` through `SC4-19`. Filename parsing keeps cohort, series, two-digit subject, night, recording, kind, and original filename separate. Annotation expansion derives `epoch_index` from real onset time and checks non-grid onset, overlap, and gaps.
 
 Sleep-quality metrics now distinguish:
 
@@ -286,11 +286,15 @@ Sleep-quality metrics now distinguish:
 
 ### 8.3 Baselines And YASA
 
-The benchmark distinguishes:
+The remediated benchmark distinguishes:
 
-- `per_record_majority_oracle`: a descriptive target-aware baseline;
-- `global_majority_stage_baseline`: a real global baseline;
-- optional YASA predictions and probabilities.
+- `always_wake`, frozen external-development majority, and leave-one-participant-out majority as primary baselines;
+- `per_record_majority_oracle` only in a diagnostic appendix;
+- a label-independent fixed elapsed primary window, full-record secondary analysis, and label-informed trim sensitivity;
+- participant-level metrics and participant-then-night hierarchical bootstrap;
+- isolated `yasa_3ch_no_demographics` predictions and probabilities.
+
+The exact YASA model is SHA-256 pinned. Its scikit-learn 0.24.2 serializer requires an isolated Python 3.9/YASA 0.6.5 worker; all warnings are errors. Two-record repeated smoke tests are warning-free and byte-deterministic. The tracked twenty-record YASA snapshot below remains provisional until the controlled v2 rerun is complete.
 
 Tracked twenty-record YASA snapshot:
 

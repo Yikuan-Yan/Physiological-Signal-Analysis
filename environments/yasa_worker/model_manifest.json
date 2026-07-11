@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "model_name": "yasa_3ch_no_demographics",
+  "model_package_relative_path": "yasa/classifiers/clf_eeg+eog+emg_lgb_0.5.0.joblib",
+  "model_filename": "clf_eeg+eog+emg_lgb_0.5.0.joblib",
+  "model_sha256": "3d27d440c94c61d8013c81c91693ad88810af2ddae85b62f4bc797f6e2464beb",
+  "model_bytes": 3421798,
+  "serializer_type": "joblib_pickle",
+  "classifier_type": "lightgbm.sklearn.LGBMClassifier",
+  "embedded_classes": ["N1", "N2", "N3", "R", "W"],
+  "embedded_feature_count": 149,
+  "embedded_feature_names_sha256": "08746bda911b03820df7879cfc69fba90671794282f23510ec52062f3a29b6ce",
+  "embedded_training_runtime_metadata": {
+    "scikit_learn_version_from_warning": "0.24.2",
+    "model_filename_version": "0.5.0"
+  },
+  "inventory_runtime": {
+    "yasa_version": "0.7.0",
+    "scikit_learn_version": "1.9.0",
+    "lightgbm_version": "4.6.0",
+    "joblib_version": "1.5.3"
+  },
+  "feature_channel_configuration": {
+    "eeg": true,
+    "eog": true,
+    "emg": true,
+    "age_sex_demographics": false,
+    "eeg_name": "EEG Fpz-Cz",
+    "eog_name": "EOG horizontal",
+    "emg_name": "EMG submental"
+  },
+  "load_warnings": [
+    {
+      "category": "InconsistentVersionWarning",
+      "message": "LabelEncoder was serialized with scikit-learn 0.24.2 and loaded by inventory runtime 1.9.0"
+    }
+  ],
+  "validated_worker_runtime": {
+    "python_version": "3.9.25",
+    "yasa_version": "0.6.5",
+    "scikit_learn_version": "0.24.2",
+    "numpy_version": "1.23.5",
+    "pandas_version": "1.5.3",
+    "scipy_version": "1.9.3",
+    "numba_version": "0.58.1",
+    "lightgbm_version": "4.6.0",
+    "joblib_version": "1.2.0",
+    "worker_environment_hash": "0002adcf3f8c20cad69b16ccf8ae5b41543e2b68ca16e575d7b614ff4ab60b7b",
+    "warning_policy": "all warnings are errors"
+  },
+  "smoke_validation": "environments/yasa_worker/smoke_validation.json",
+  "quantitative_rerun_allowed": true,
+  "stop_gate_reason": ""
+}

@@ -12,24 +12,37 @@ import pandas as pd
 
 
 SLEEP_EDF_FILENAME_RE = re.compile(
-    r"^(?P<cohort>SC|ST)(?P<subject_id>\d{3})(?P<night>\d)"
-    r"(?P<code>[A-Z0-9]{2})-(?P<kind>PSG|Hypnogram)\.edf$"
+    r"^(?P<cohort>SC|ST)(?P<series_id>\d)(?P<subject_id>\d{2})"
+    r"(?P<night_id>\d)(?P<file_code>[A-Z0-9]{2})-"
+    r"(?P<kind>PSG|Hypnogram)\.edf$"
 )
 
 
 @dataclass(frozen=True)
 class SleepEdfFile:
-    filename: str
+    original_filename: str
     cohort_code: str
     cohort: str
+    series_id: int
     subject_id: int
-    night: int
-    code: str
+    night_id: int
+    file_code: str
     kind: str
 
     @property
     def recording_id(self) -> str:
-        return f"{self.cohort_code}{self.subject_id:03d}{self.night}"
+        return (
+            f"{self.cohort_code}{self.series_id}"
+            f"{self.subject_id:02d}{self.night_id}"
+        )
+
+    @property
+    def participant_id(self) -> str:
+        return f"{self.cohort_code}{self.series_id}-{self.subject_id:02d}"
+
+    @property
+    def legacy_subject_id(self) -> int:
+        return int(f"{self.series_id}{self.subject_id:02d}")
 
 
 def parse_sleep_edf_filename(filename: str) -> SleepEdfFile:
@@ -39,12 +52,13 @@ def parse_sleep_edf_filename(filename: str) -> SleepEdfFile:
     cohort_code = match.group("cohort")
     cohort = "sleep-cassette" if cohort_code == "SC" else "sleep-telemetry"
     return SleepEdfFile(
-        filename=Path(filename).name,
+        original_filename=Path(filename).name,
         cohort_code=cohort_code,
         cohort=cohort,
+        series_id=int(match.group("series_id")),
         subject_id=int(match.group("subject_id")),
-        night=int(match.group("night")),
-        code=match.group("code"),
+        night_id=int(match.group("night_id")),
+        file_code=match.group("file_code"),
         kind=match.group("kind"),
     )
 
@@ -114,12 +128,20 @@ def download_file(
     }
 
 
-def _paired_files(files: list[SleepEdfFile]) -> dict[tuple[int, int], dict[str, SleepEdfFile]]:
-    pairs: dict[tuple[int, int], dict[str, SleepEdfFile]] = {}
+def _paired_files(
+    files: list[SleepEdfFile],
+) -> dict[tuple[int, int, int], dict[str, SleepEdfFile]]:
+    pairs: dict[tuple[int, int, int], dict[str, SleepEdfFile]] = {}
     for file in files:
         if file.cohort != "sleep-cassette":
             continue
-        pairs.setdefault((file.subject_id, file.night), {})[file.kind] = file
+        key = (file.series_id, file.subject_id, file.night_id)
+        pair = pairs.setdefault(key, {})
+        if file.kind in pair:
+            raise ValueError(
+                f"Duplicate Sleep-EDF {file.kind} file for recording {file.recording_id}"
+            )
+        pair[file.kind] = file
     return pairs
 
 
@@ -137,33 +159,40 @@ def build_sleep_cassette_selection(
     base = source_base_url.rstrip("/")
     raw_root = Path(raw_dir)
     for subject_id in benchmark_subjects:
-        available_nights = sorted(
-            night
-            for (candidate_subject, night), pair in pairs.items()
+        available_recordings = sorted(
+            (series_id, night_id)
+            for (series_id, candidate_subject, night_id), pair in pairs.items()
             if candidate_subject == subject_id and {"PSG", "Hypnogram"} <= set(pair)
         )
-        if not available_nights:
+        if not available_recordings:
             raise ValueError(f"No paired SC PSG/Hypnogram files found for subject {subject_id}")
-        night = available_nights[0]
-        pair = pairs[(subject_id, night)]
+        series_id, night_id = available_recordings[0]
+        pair = pairs[(series_id, subject_id, night_id)]
         psg = pair["PSG"]
         hypnogram = pair["Hypnogram"]
         role = "pilot" if subject_id in set(pilot_subjects) else "benchmark"
         rows.append(
             {
                 "cohort": "sleep-cassette",
+                "cohort_code": psg.cohort_code,
+                "series_id": series_id,
                 "subject_id": subject_id,
-                "night": night,
+                "participant_id": psg.participant_id,
+                "night_id": night_id,
                 "role": role,
                 "recording_id": psg.recording_id,
-                "psg_filename": psg.filename,
-                "hypnogram_filename": hypnogram.filename,
-                "psg_url": f"{base}/sleep-cassette/{psg.filename}",
-                "hypnogram_url": f"{base}/sleep-cassette/{hypnogram.filename}",
-                "psg_local_path": (raw_root / "sleep-cassette" / psg.filename).as_posix(),
-                "hypnogram_local_path": (
-                    raw_root / "sleep-cassette" / hypnogram.filename
+                "psg_filename": psg.original_filename,
+                "hypnogram_filename": hypnogram.original_filename,
+                "psg_url": f"{base}/sleep-cassette/{psg.original_filename}",
+                "hypnogram_url": f"{base}/sleep-cassette/{hypnogram.original_filename}",
+                "psg_local_path": (
+                    raw_root / "sleep-cassette" / psg.original_filename
                 ).as_posix(),
+                "hypnogram_local_path": (
+                    raw_root / "sleep-cassette" / hypnogram.original_filename
+                ).as_posix(),
+                "legacy_subject_id": psg.legacy_subject_id,
+                "legacy_subject_id_deprecated": True,
             }
         )
     return pd.DataFrame(rows)

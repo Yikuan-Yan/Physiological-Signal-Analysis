@@ -17,33 +17,34 @@ selection:
   rule: first_available_night_for_first_20_sorted_sleep_cassette_subjects
   participant_count: 20
   pilot_subjects:
-    - 400
-    - 401
+    - 0
+    - 1
   benchmark_subjects:
-    - 400
-    - 401
-    - 402
-    - 403
-    - 404
-    - 405
-    - 406
-    - 407
-    - 408
-    - 409
-    - 410
-    - 411
-    - 412
-    - 413
-    - 414
-    - 415
-    - 416
-    - 417
-    - 418
-    - 419
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
 
 sleep_stages:
   epoch_seconds: 30
   reference_system: R&K
+  mapping_version: sleep-edf-rk-five-stage-v2.0
   mapped_classes:
     - WAKE
     - N1
@@ -61,6 +62,27 @@ sleep_stages:
     - M
     - "?"
 
+evaluation:
+  primary_window_mode: fixed_elapsed_operational
+  operational_duration_seconds: 43200
+  sensitivity_window_modes:
+    - full_record
+    - reference_trim_30m_sensitivity
+  reference_trim_margin_seconds: 1800
+  transition_neighborhood_epochs: 1
+
+baselines:
+  primary:
+    - always_wake
+    - frozen_development_majority
+    - leave_one_participant_out_majority
+  frozen_development_majority:
+    stage: N2
+    fit_cohort: preregistered_external_development
+    version: frozen-development-majority-v1.0
+  diagnostic_appendix:
+    - per_record_majority_oracle
+
 channels:
   staging:
     eeg_name: EEG Fpz-Cz
@@ -71,6 +93,10 @@ channels:
 
 yasa:
   worker_timeout_seconds: 300
+  worker_python: environments/yasa_worker/.venv/Scripts/python.exe
+  model_manifest: environments/yasa_worker/model_manifest.json
+  model_name: yasa_3ch_no_demographics
+  demographics: none
 
 outputs:
   selection_csv: results/sleep_edf/sleep_edf_selection.csv

@@ -7,6 +7,7 @@ from physio_signal_lab.config import load_config
 from physio_signal_lab.features.sleep_stages import (
     count_mapped_stages,
     map_rk_label,
+    sleep_stage_mapping_rows,
     validate_epoch_alignment,
 )
 from physio_signal_lab.io.sleep_edf import (
@@ -19,14 +20,26 @@ from physio_signal_lab.io.sleep_edf import (
 )
 from physio_signal_lab.evaluation.sleep_staging import (
     align_model_predictions,
+    always_wake_predictions,
+    apply_evaluation_window,
     expand_stage_annotations,
+    frozen_development_majority_predictions,
+    confusion_matrix_tables,
+    confidence_analysis,
     global_majority_stage_predictions,
     majority_stage_predictions,
+    leave_one_participant_out_majority_predictions,
     per_record_majority_oracle_predictions,
     map_yasa_stage,
     paths_from_selection,
     parse_sleep_stage_description,
+    participant_bootstrap_ci,
+    participant_level_metrics,
+    pooled_epoch_metrics,
     sleep_stage_metrics,
+    stage_metrics_table,
+    annotate_transition_neighborhood,
+    transition_stratified_metrics,
 )
 from physio_signal_lab.sleep_edf_preflight import run_sleep_edf_preflight
 from physio_signal_lab.sleep_outputs import (
@@ -95,12 +108,32 @@ def test_parse_sleep_edf_filename_for_psg_and_hypnogram():
     hypnogram = parse_sleep_edf_filename("SC4001EC-Hypnogram.edf")
 
     assert psg.cohort == "sleep-cassette"
-    assert psg.subject_id == 400
-    assert psg.night == 1
+    assert psg.cohort_code == "SC"
+    assert psg.series_id == 4
+    assert psg.subject_id == 0
+    assert psg.participant_id == "SC4-00"
+    assert psg.night_id == 1
     assert psg.kind == "PSG"
     assert psg.recording_id == "SC4001"
+    assert psg.original_filename == "SC4001E0-PSG.edf"
+    assert psg.legacy_subject_id == 400
     assert hypnogram.kind == "Hypnogram"
-    assert hypnogram.code == "EC"
+    assert hypnogram.file_code == "EC"
+    assert hypnogram.participant_id == psg.participant_id
+
+
+def test_parse_sleep_edf_filename_groups_two_nights_for_one_participant():
+    first = parse_sleep_edf_filename("SC4001E0-PSG.edf")
+    second = parse_sleep_edf_filename("SC4002E0-PSG.edf")
+    assert first.participant_id == second.participant_id == "SC4-00"
+    assert (first.night_id, second.night_id) == (1, 2)
+    assert (first.recording_id, second.recording_id) == ("SC4001", "SC4002")
+
+
+def test_parse_sleep_edf_filename_fails_closed_for_malformed_name():
+    for filename in ["SC4001.edf", "SC4001E0-PSG.txt", "SC40001E0-PSG.edf"]:
+        with pytest.raises(ValueError, match="Unsupported Sleep-EDF filename"):
+            parse_sleep_edf_filename(filename)
 
 
 def test_extract_edf_filenames_from_physionet_style_index():
@@ -115,14 +148,17 @@ def test_extract_edf_filenames_from_physionet_style_index():
 def test_sleep_cassette_selection_uses_first_available_night_and_excludes_st():
     selection = build_sleep_cassette_selection(
         FIXTURE_FILENAMES,
-        benchmark_subjects=[400, 401],
-        pilot_subjects=[400],
+        benchmark_subjects=[0, 1],
+        pilot_subjects=[0],
         source_base_url="https://physionet.org/files/sleep-edfx/1.0.0",
         raw_dir="data/raw/sleep-edfx/1.0.0",
     )
 
-    assert selection["subject_id"].tolist() == [400, 401]
-    assert selection["night"].tolist() == [1, 1]
+    assert selection["subject_id"].tolist() == [0, 1]
+    assert selection["participant_id"].tolist() == ["SC4-00", "SC4-01"]
+    assert selection["night_id"].tolist() == [1, 1]
+    assert selection["legacy_subject_id"].tolist() == [400, 401]
+    assert selection["legacy_subject_id_deprecated"].all()
     assert selection["role"].tolist() == ["pilot", "benchmark"]
     assert selection["psg_filename"].tolist() == ["SC4001E0-PSG.edf", "SC4011E0-PSG.edf"]
     assert selection["hypnogram_filename"].tolist() == [
@@ -153,6 +189,19 @@ def test_sleep_stage_mapping_and_epoch_alignment():
 def test_sleep_stage_mapping_rejects_unknown_label():
     with pytest.raises(ValueError):
         map_rk_label("N2")
+
+
+def test_versioned_sleep_stage_mapping_is_complete_and_explicit():
+    mapping = pd.DataFrame(sleep_stage_mapping_rows())
+    assert set(mapping["source_label"]) == {"W", "1", "2", "3", "4", "R", "M", "?"}
+    assert mapping["mapping_version"].nunique() == 1
+    assert mapping.loc[mapping["source_label"].isin(["3", "4"]), "canonical_label"].tolist() == [
+        "N3",
+        "N3",
+    ]
+    assert set(mapping.loc[~mapping["included"], "exclusion_reason"]) == {
+        "excluded_source_stage"
+    }
 
 
 def test_expand_stage_annotations_maps_and_crops_to_signal_duration():
@@ -208,6 +257,50 @@ def test_expand_stage_annotations_preserves_gaps_and_rejects_bad_onsets():
             epoch_seconds=30.0,
         )
 
+
+def test_evaluation_window_modes_separate_operational_and_label_informed_use():
+    labels = pd.DataFrame(
+        {
+            "record_id": ["SC4001"] * 6,
+            "epoch_index": list(range(6)),
+            "mapped_stage": ["WAKE", "WAKE", "N2", "N2", "WAKE", "WAKE"],
+            "included": [True] * 6,
+        }
+    )
+    operational, operational_meta = apply_evaluation_window(
+        labels,
+        mode="fixed_elapsed_operational",
+        epoch_seconds=30.0,
+        operational_duration_s=120.0,
+    )
+    assert operational["epoch_index"].tolist() == [0, 1, 2, 3]
+    assert not operational_meta["is_label_informed"]
+    assert operational_meta["window_source"] == (
+        "preregistered_fixed_elapsed_from_record_start"
+    )
+
+    full, full_meta = apply_evaluation_window(
+        labels, mode="full_record", epoch_seconds=30.0
+    )
+    assert len(full) == 6
+    assert full_meta["window_duration_s"] == 180.0
+
+    trimmed, trim_meta = apply_evaluation_window(
+        labels,
+        mode="reference_trim_30m_sensitivity",
+        epoch_seconds=30.0,
+        reference_trim_margin_s=30.0,
+    )
+    assert trimmed["epoch_index"].tolist() == [1, 2, 3, 4]
+    assert trim_meta["is_label_informed"]
+
+    with pytest.raises(ValueError, match="requires start and end"):
+        apply_evaluation_window(
+            labels,
+            mode="external_sleep_opportunity",
+            epoch_seconds=30.0,
+        )
+
     with pytest.raises(ValueError, match="Overlapping"):
         expand_stage_annotations(
             pd.DataFrame(
@@ -257,6 +350,167 @@ def test_majority_baselines_distinguish_oracle_and_global():
     overall = metrics[metrics["record_id"] == "all"].iloc[0]
     assert overall["epoch_count"] == 5
     assert 0.0 <= overall["macro_f1"] <= 1.0
+
+
+def test_primary_baselines_do_not_read_held_out_participant_labels():
+    rows = []
+    for record_id, participant_id, stage, count in [
+        ("p1n1", "p1", "WAKE", 5),
+        ("p1n2", "p1", "WAKE", 5),
+        ("p2n1", "p2", "N2", 2),
+        ("p3n1", "p3", "N2", 1),
+    ]:
+        rows.extend(
+            {
+                "record_id": record_id,
+                "participant_id": participant_id,
+                "epoch_index": index,
+                "mapped_stage": stage,
+                "included": True,
+            }
+            for index in range(count)
+        )
+    labels = pd.DataFrame(rows)
+
+    always = always_wake_predictions(labels)
+    frozen = frozen_development_majority_predictions(
+        labels,
+        frozen_stage="N2",
+        fit_cohort="external-development",
+        baseline_version="frozen-v1",
+    )
+    lopo = leave_one_participant_out_majority_predictions(labels)
+    assert set(always["predicted_stage"]) == {"WAKE"}
+    assert set(frozen["predicted_stage"]) == {"N2"}
+    assert set(lopo.loc[lopo["participant_id"] == "p1", "predicted_stage"]) == {"N2"}
+    assert set(lopo.loc[lopo["participant_id"] == "p2", "predicted_stage"]) == {"WAKE"}
+    assert set(lopo.loc[lopo["participant_id"] == "p1", "fit_cohort"]) == {
+        "p2;p3"
+    }
+    assert not lopo["fit_cohort"].str.split(";").combine(
+        lopo["participant_id"], lambda fitted, held: held in fitted
+    ).any()
+
+
+def test_participant_outputs_and_hierarchical_bootstrap_are_deterministic():
+    predictions = pd.DataFrame(
+        [
+            {
+                "record_id": record,
+                "participant_id": participant,
+                "epoch_index": epoch,
+                "mapped_stage": truth,
+                "predicted_stage": predicted,
+            }
+            for record, participant, values in [
+                ("p1n1", "p1", [("WAKE", "WAKE"), ("N2", "N2")]),
+                ("p1n2", "p1", [("N2", "WAKE"), ("REM", "REM")]),
+                ("p2n1", "p2", [("N2", "N2"), ("N3", "N2")]),
+            ]
+            for epoch, (truth, predicted) in enumerate(values)
+        ]
+    )
+    participants = participant_level_metrics(predictions, model_name="synthetic")
+    pooled = pooled_epoch_metrics(predictions, model_name="synthetic")
+    stages = stage_metrics_table(predictions, model_name="synthetic")
+    counts, normalized = confusion_matrix_tables(predictions, model_name="synthetic")
+    first = participant_bootstrap_ci(
+        predictions,
+        model_name="synthetic",
+        iterations=100,
+        ci=0.95,
+        seed=17,
+    )
+    second = participant_bootstrap_ci(
+        predictions,
+        model_name="synthetic",
+        iterations=100,
+        ci=0.95,
+        seed=17,
+    )
+    assert len(participants) == 2
+    assert participants.set_index("participant_id").loc["p1", "record_count"] == 2
+    assert pooled.iloc[0]["participant_count"] == 2
+    assert pooled.iloc[0]["record_count"] == 3
+    assert stages["stage"].tolist() == ["WAKE", "N1", "N2", "N3", "REM"]
+    assert stages.loc[stages["stage"] == "N1", "support"].iloc[0] == 0
+    assert counts.shape == normalized.shape == (5, 7)
+    assert first.equals(second)
+    assert set(first["resampling_unit"]) == {
+        "participant_then_night_with_replacement"
+    }
+
+
+def test_transition_neighborhood_marks_epochs_around_reference_change():
+    predictions = pd.DataFrame(
+        {
+            "record_id": ["r1"] * 6,
+            "epoch_index": list(range(6)),
+            "mapped_stage": ["WAKE", "WAKE", "N2", "N2", "REM", "REM"],
+            "predicted_stage": ["WAKE"] * 6,
+        }
+    )
+    marked = annotate_transition_neighborhood(predictions, neighborhood_epochs=1)
+    assert marked["near_reference_transition"].tolist() == [
+        False,
+        True,
+        True,
+        True,
+        True,
+        True,
+    ]
+    stratified = transition_stratified_metrics(
+        predictions,
+        model_name="synthetic",
+        neighborhood_epochs=1,
+    )
+    assert set(stratified["epoch_subset"]) == {"stable", "transition_neighborhood"}
+
+
+def test_confidence_analysis_validates_identity_probability_and_calibration():
+    predictions = pd.DataFrame(
+        {
+            "run_id": ["run-1"] * 4,
+            "record_id": ["r1"] * 4,
+            "participant_id": ["p1"] * 4,
+            "epoch_index": [0, 1, 2, 3],
+            "mapped_stage": ["WAKE", "N1", "N2", "REM"],
+            "predicted_stage": ["WAKE", "N1", "N2", "N3"],
+        }
+    )
+    probabilities = pd.DataFrame(
+        {
+            "run_id": ["run-1"] * 4,
+            "record_id": ["r1"] * 4,
+            "epoch_index": [0, 1, 2, 3],
+            "prob_wake": [0.8, 0.05, 0.05, 0.05],
+            "prob_n1": [0.05, 0.7, 0.05, 0.05],
+            "prob_n2": [0.05, 0.1, 0.7, 0.1],
+            "prob_n3": [0.05, 0.1, 0.1, 0.6],
+            "prob_rem": [0.05, 0.05, 0.1, 0.2],
+        }
+    )
+    output = confidence_analysis(
+        predictions,
+        probabilities,
+        model_name="synthetic",
+        calibration_bins=5,
+        retained_thresholds=(0.0, 0.75),
+    )
+    assert len(output["confidence_histogram"]) == 5
+    assert len(output["classwise_calibration"]) == 25
+    coverage = output["retained_coverage"].set_index("confidence_threshold")
+    assert coverage.loc[0.0, "retained_coverage"] == 1.0
+    assert coverage.loc[0.75, "retained_epochs"] == 1
+
+    wrong_run = probabilities.copy()
+    wrong_run["run_id"] = "run-2"
+    with pytest.raises(ValueError, match="share one run_id"):
+        confidence_analysis(predictions, wrong_run, model_name="synthetic")
+    bad_sum = probabilities.copy()
+    bad_sum.loc[0, "prob_wake"] = 0.7
+    with pytest.raises(ValueError, match="sum to one"):
+        confidence_analysis(predictions, bad_sum, model_name="synthetic")
 
 
 def test_yasa_stage_mapping_and_alignment():

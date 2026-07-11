@@ -13,7 +13,33 @@ R_AND_K_TO_STAGE = {
     "R": "REM",
 }
 
+SLEEP_STAGE_MAPPING_VERSION = "sleep-edf-rk-five-stage-v2.0"
+
 EXCLUDED_R_AND_K_LABELS = {"M", "?"}
+
+
+def sleep_stage_mapping_rows() -> list[dict[str, str | bool]]:
+    rows = [
+        {
+            "source_label": source,
+            "canonical_label": canonical,
+            "included": True,
+            "exclusion_reason": "",
+            "mapping_version": SLEEP_STAGE_MAPPING_VERSION,
+        }
+        for source, canonical in R_AND_K_TO_STAGE.items()
+    ]
+    rows.extend(
+        {
+            "source_label": source,
+            "canonical_label": "",
+            "included": False,
+            "exclusion_reason": "excluded_source_stage",
+            "mapping_version": SLEEP_STAGE_MAPPING_VERSION,
+        }
+        for source in sorted(EXCLUDED_R_AND_K_LABELS)
+    )
+    return rows
 
 
 @dataclass(frozen=True)

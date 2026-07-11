@@ -38,7 +38,7 @@
 项目当前覆盖三个问题域：
 
 1. **ECG / HRV method validation**：R-peak detector benchmark、RR/NN 构造、time/frequency-domain HRV、artifact sensitivity 和 record-level uncertainty。
-2. **Sleep staging evaluation**：Sleep-EDF R&K annotations 到五分类映射、global-majority baseline、YASA staging、sleep-quality metrics 和 discrepancy analysis。
+2. **Sleep staging evaluation**：versioned Sleep-EDF R&K mapping、participant-safe baselines、hierarchical uncertainty、隔离 YASA staging 和 calibration analysis。
 3. **Respiratory / SpO₂ educational analysis**：MIT-BIH PSG `.st` annotation token 解析、AHI-style burden、source-AHI alignment、ODI proxy、event windows 和 dataset-readiness gate。
 
 ### 2.2 数据集背景
@@ -46,7 +46,7 @@
 这些背景来自数据集官方页面，不等于仓库自行证明的结论。
 
 - [Fantasia Database v1.0.0](https://physionet.org/content/fantasia/1.0.0/) 包含 20 名年轻和 20 名老年健康受试者的约两小时静息 ECG/respiration 记录，并提供人工核查的 beat annotations。仓库使用全部 40 records。
-- [Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) 含 197 份 whole-night PSG；hypnogram 按 Rechtschaffen & Kales 标准人工评分。仓库只选择 Sleep Cassette cohort 中 subject 400–419 的 first available night，共 20 records。
+- [Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) 含 197 份 whole-night PSG；hypnogram 按 Rechtschaffen & Kales 标准人工评分。仓库选择 series 4 中 subject 00–19 的 first available night，共 20 records。旧 ID 400–419 错误拼接了 series 与 subject，现已 deprecated。
 - [MIT-BIH Polysomnographic Database v1.0.0](https://physionet.org/content/slpdb/1.0.0/) 的 `RECORDS` 文件列出 18 records；仓库默认覆盖全部 18 条，并进一步区分 3 个 pilot records 和 5 个含 oxygen channel 的 records。
 
 ### 2.3 目标用户与使用场景
@@ -396,8 +396,8 @@ flowchart LR
 [`configs/sleep_edf/default.yaml`](../../configs/sleep_edf/default.yaml) 明确：
 
 - 只包含 `sleep-cassette`，排除 `sleep-telemetry`；
-- 对 sorted subjects 400–419 选择 first available night；
-- pilot subjects 为 400、401；
+- 对 corrected subjects 00–19 选择 first available night；
+- pilot participants 为 `SC4-00`、`SC4-01`；
 - 每个 record 包含 PSG EDF 与 Hypnogram EDF，共 40 files。
 
 [`io/sleep_edf.py`](../../src/physio_signal_lab/io/sleep_edf.py) 会解析 PhysioNet index HTML、配对 PSG/Hypnogram、使用 `.part` 临时文件下载，然后 rename。依赖网页目录结构，若 PhysioNet listing markup 改变，preflight parser 可能失效。
@@ -426,9 +426,9 @@ flowchart LR
 
 ### 7.4 Baseline 的含义
 
-实际 benchmark 使用 `global_majority_stage_predictions()`，从同一评估集合的 reference labels 计算全局 majority stage，然后对所有 epochs 恒定预测该 stage。
+Legacy benchmark 使用 `global_majority_stage_predictions()`，从同一评估集合的 reference labels 计算全局 majority stage，然后对所有 epochs 恒定预测该 stage；该 tracked snapshot 仍为 provisional。
 
-它适合作为描述性 no-skill baseline，但仍是 **target-aware**：majority stage 来自被评估数据本身，不是训练集或外部先验。因此不能把它当 deployment baseline。
+WS3 primary baselines 已替换为 `always_wake`、frozen external-development majority 和 leave-one-participant-out majority。`per_record_majority_oracle` 只能进入 diagnostic appendix。Primary evaluation 使用 label-independent fixed elapsed window；reference trim 只作 sensitivity。Participant-level metrics 使用 participant→night hierarchical bootstrap。
 
 代码还保留：
 
@@ -447,7 +447,7 @@ flowchart LR
 
 YASA 官方文档更偏好 central EEG derivation；仓库在 config 中已明确 Fpz-Cz/Pz-Oz 不是 preferred central derivation。这是合理的 dataset-specific limitation。
 
-YASA worker 使用单独 subprocess 和 timeout，避免单条 full-night job 无限阻塞。输出包括 stage prediction、probability、各阶段 timing 和 dependency versions。
+YASA worker 使用单独 subprocess 和 timeout。Exact 3-channel/no-demographics model SHA-256 为 `3d27d440...e2464beb`，其 LabelEncoder 来自 scikit-learn 0.24.2；因此 worker 固定 Python 3.9.25、YASA 0.6.5、scikit-learn 0.24.2，所有 warnings 都升级为 error。两 records、双重复 smoke 已 warning-free、probability sums 合格且 labels/probabilities byte-deterministic。
 
 性能问题：[`yasa_profile_worker.py`](../../src/physio_signal_lab/yasa_profile_worker.py) 先 `read_raw_edf(..., preload=True)`，再做 optional crop。即使只 profile 120 s，也先把整夜 EDF 载入内存；更合理的是先 lazy read/crop，再 preload 所需区间。
 
