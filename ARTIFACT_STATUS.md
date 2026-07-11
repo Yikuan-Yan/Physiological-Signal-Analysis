@@ -12,7 +12,8 @@ until a verified run explicitly supersedes a group.
 | --- | --- | --- |
 | Legacy HRV results, reports, and figures | `superseded` | Historical comparison only |
 | HRV v2 run `20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2` | `valid` | Reproducible method-development evidence |
-| Sleep-EDF/YASA results, reports, and figures | `provisional` | Method-development evidence only |
+| Legacy Sleep-EDF/YASA results, reports, and figures | `superseded` | Historical comparison only |
+| Sleep v2 run `20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2` | `valid` | Reproducible method-development evidence |
 | MIT-BIH PSG results, reports, and figures | `exploratory_proxy` | Exploratory implementation evidence only |
 | `hrv-core-v0.1.0` | `invalidated` | Historical release evidence only |
 

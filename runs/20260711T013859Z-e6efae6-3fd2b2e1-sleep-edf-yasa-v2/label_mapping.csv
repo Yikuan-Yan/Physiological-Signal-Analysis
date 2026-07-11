@@ -1,0 +1,9 @@
+source_label,canonical_label,included,exclusion_reason,mapping_version,run_id,config_sha256
+W,WAKE,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+1,N1,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+2,N2,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+3,N3,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+4,N3,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+R,REM,True,,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+?,,False,excluded_source_stage,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027
+M,,False,excluded_source_stage,sleep-edf-rk-five-stage-v2.0,20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2,3fd2b2e1d2b700e570b486d88d4f7e547fba917d0e9fb95d3ff83f7a72638027

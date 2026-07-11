@@ -35,7 +35,7 @@
     },
     {
       "name": "legacy_sleep_outputs",
-      "status": "provisional",
+      "status": "superseded",
       "path_patterns": ["results/sleep_edf/**", "reports/sleep_edf/**", "figures/sleep_edf/**"],
       "reason_codes": [
         "sleep_participant_identity_incorrect",
@@ -45,7 +45,7 @@
         "mixed_run_artifacts"
       ],
       "source_commit": "1d5125cd5890d93e5f3a83c43be052b414049522",
-      "superseded_by_run_id": null
+      "superseded_by_run_id": "20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2"
     },
     {
       "name": "sleep_v2_initial_run",
@@ -58,7 +58,18 @@
         "calibration_identity_fields_added_after_run"
       ],
       "source_commit": "3ea2103",
-      "superseded_by_run_id": null
+      "superseded_by_run_id": "20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2"
+    },
+    {
+      "name": "sleep_v2_verified_run",
+      "status": "valid",
+      "path_patterns": [
+        "runs/20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2/**"
+      ],
+      "reason_codes": [],
+      "source_commit": "e6efae6f93eb907f107a973106e10cfbeef0e9df",
+      "supersedes_group": "legacy_sleep_outputs",
+      "comparison_report": "docs/reviews/sleep_edf_v2_before_after_2026-07-11.md"
     },
     {
       "name": "legacy_mit_bih_outputs",
