@@ -140,7 +140,7 @@ def test_committed_hrv_topology_audit_manifest_and_results_are_consistent():
 
 
 def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
-    run_dir = Path("runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2")
+    run_dir = Path("runs/20260711T024725Z-636a46c-fb6eb468-fantasia-hrv-core-v2")
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
     expected = build_run_id(
         created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
@@ -153,6 +153,7 @@ def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
     assert manifest["validation_status"] == "pass"
     assert len(manifest["result_artifacts"]) == 16
     for artifact in manifest["result_artifacts"]:
+        assert artifact["schema_version"] == "1.0"
         recorded = Path(artifact["path"])
         run_index = recorded.parts.index(run_dir.name)
         artifact_path = run_dir / Path(*recorded.parts[run_index + 1 :])
@@ -161,7 +162,7 @@ def test_committed_hrv_v2_run_manifest_and_results_are_consistent():
 
 
 def test_committed_sleep_v2_run_manifest_and_results_are_consistent():
-    run_dir = Path("runs/20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2")
+    run_dir = Path("runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2")
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
     expected = build_run_id(
         created_at_utc=datetime.fromisoformat(manifest["created_at_utc"]),
@@ -174,6 +175,7 @@ def test_committed_sleep_v2_run_manifest_and_results_are_consistent():
     assert manifest["validation_status"] == "pass"
     assert len(manifest["result_artifacts"]) == 24
     for artifact in manifest["result_artifacts"]:
+        assert artifact["schema_version"] == "1.0"
         artifact_path = run_dir / Path(artifact["path"]).name
         assert artifact_path.stat().st_size == artifact["bytes"]
         assert sha256_file(artifact_path) == artifact["sha256"]
@@ -181,7 +183,7 @@ def test_committed_sleep_v2_run_manifest_and_results_are_consistent():
 
 def test_committed_mit_v2_run_manifest_and_results_are_consistent():
     run_dir = Path(
-        "runs/20260711T021634Z-3d5e6a8-b78fdcfe-mit-bih-psg-exploratory-proxy-v2"
+        "runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2"
     )
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
     expected = build_run_id(
@@ -195,6 +197,7 @@ def test_committed_mit_v2_run_manifest_and_results_are_consistent():
     assert manifest["validation_status"] == "pass"
     assert len(manifest["result_artifacts"]) == 47
     for artifact in manifest["result_artifacts"]:
+        assert artifact["schema_version"] == "1.0"
         recorded = Path(artifact["path"])
         run_index = recorded.parts.index(run_dir.name)
         artifact_path = run_dir / Path(*recorded.parts[run_index + 1 :])

@@ -7,9 +7,9 @@ release:
   source_commit: HEAD
 
 verified_runs:
-  hrv: ../../runs/20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2
-  sleep: ../../runs/20260711T013859Z-e6efae6-3fd2b2e1-sleep-edf-yasa-v2
-  mit_bih: ../../runs/20260711T021634Z-3d5e6a8-b78fdcfe-mit-bih-psg-exploratory-proxy-v2
+  hrv: ../../runs/20260711T024725Z-636a46c-fb6eb468-fantasia-hrv-core-v2
+  sleep: ../../runs/20260711T025413Z-362ee60-efd6fb3f-sleep-edf-yasa-v2
+  mit_bih: ../../runs/20260711T030031Z-888a1b4-29093352-mit-bih-psg-exploratory-proxy-v2
 
 include:
   configs:
@@ -24,6 +24,7 @@ include:
   model_manifests:
     - ../../environments/yasa_worker/model_manifest.json
   reports:
-    - ../../docs/reviews/hrv_v2_before_after_2026-07-11.md
-    - ../../docs/reviews/sleep_edf_v2_before_after_2026-07-11.md
-    - ../../docs/reviews/mit_bih_psg_v2_before_after_2026-07-11.md
+    - ../../reports/hrv_method_validation.md
+    - ../../reports/yasa_runtime_validation.md
+    - ../../reports/mit_bih_psg_exploratory_proxy.md
+    - ../../reports/final_review_response.md
