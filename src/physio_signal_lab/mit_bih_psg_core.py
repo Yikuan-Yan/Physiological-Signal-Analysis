@@ -210,7 +210,8 @@ def run_mit_bih_psg_core(
         expected_records=selected_records,
         grid_tolerance_seconds=float(config["annotations"]["grid_tolerance_seconds"]),
     )
-    manifest["config_resolved_sha256"] = canonical_json_sha256(config)
+    json_ready_config = json.loads(json.dumps(config, default=str))
+    manifest["config_resolved_sha256"] = canonical_json_sha256(json_ready_config)
     manifest["result_artifacts"] = [
         {
             "path": (final_dir / path.relative_to(pending)).resolve().as_posix(),
