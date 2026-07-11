@@ -1,0 +1,38 @@
+{
+  "checks": [
+    {
+      "command": ".venv/Scripts/python.exe -m pytest -q",
+      "evidence": "93 passed in 10.30s",
+      "name": "full_test_suite",
+      "status": "pass"
+    },
+    {
+      "command": ".venv/Scripts/python.exe -m compileall -q src tests scripts",
+      "evidence": "exit code 0",
+      "name": "compileall",
+      "status": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "evidence": "exit code 0",
+      "name": "patch_whitespace",
+      "status": "pass"
+    },
+    {
+      "evidence": "invalid and non-finite intervals break successive-pair topology; valid nonpositive intervals fail closed",
+      "name": "nan_inf_and_domain_policy",
+      "status": "pass"
+    },
+    {
+      "evidence": "RMSSD is milliseconds; pNN50 is explicitly a 0-1 fraction and is percentage-formatted only at report rendering",
+      "name": "units_and_schema",
+      "status": "pass"
+    },
+    {
+      "evidence": "artifact scenario seeds remain stable BLAKE2b derivations; current repair strategies preserve topology or explicitly use reference oracle timestamps",
+      "name": "random_seed_and_artifact_invariants",
+      "status": "pass"
+    }
+  ],
+  "status": "pass"
+}

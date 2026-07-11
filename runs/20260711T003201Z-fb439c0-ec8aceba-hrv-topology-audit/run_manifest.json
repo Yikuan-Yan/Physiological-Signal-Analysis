@@ -1,0 +1,49 @@
+{
+  "code_branch": "remediation/hrv-topology",
+  "code_commit": "fb439c00ecef3df508b85795c0c494597479253c",
+  "code_dirty": false,
+  "code_status_porcelain": "",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "scripts/audit_hrv_topology.py",
+    "results/hrv/rr_nn/reference_intervals.csv"
+  ],
+  "config_resolved_sha256": null,
+  "config_source": {
+    "bytes": 3552,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/scripts/audit_hrv_topology.py",
+    "sha256": "ec8aceba3e76de91a9b18ac7f6e044a37fc5e0ac26aca1e7a106c5b49e6e3e33"
+  },
+  "created_at_utc": "2026-07-11T00:32:01+00:00",
+  "dataset_tag": "hrv-topology-audit",
+  "dependency_lock": {
+    "bytes": 344316,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/uv.lock",
+    "sha256": "0b2dbcc2bc8e883087bcccd14d29e76f909ba576c6de1c0c61f454ddaf74f471"
+  },
+  "input_manifest": {
+    "bytes": 31510789,
+    "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/results/hrv/rr_nn/reference_intervals.csv",
+    "sha256": "539e1667a902244a46f2dbdc55b70b21c9f09e9cd46756ccc7aaebab10da5f04"
+  },
+  "model_artifacts": [],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_executable": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/.venv/Scripts/python.exe",
+  "python_version": "3.12.13",
+  "result_artifacts": [
+    {
+      "bytes": 736,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit/comparison.json",
+      "sha256": "760ce53a1e0a70d229b8b442441b74273d6b164f370315f63b462f866caf9750"
+    },
+    {
+      "bytes": 1192,
+      "path": "C:/Users/Yikuan Yan/Github/Physiological Signal Analysis/runs/20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit/validation.json",
+      "sha256": "ca3b3f4a8b02999d3ae284e027b60b87b3bb0ef8fd8762a26d043acb541a8d40"
+    }
+  ],
+  "run_id": "20260711T003201Z-fb439c0-ec8aceba-hrv-topology-audit",
+  "schema_version": "1.0",
+  "source_archive": null,
+  "validation_status": "pass"
+}
