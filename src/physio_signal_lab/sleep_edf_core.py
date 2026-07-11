@@ -344,9 +344,50 @@ def run_sleep_edf_core(
             pending / f"{name}.csv", index=False
         )
     oracle = per_record_majority_oracle_predictions(primary_labels)
-    sleep_stage_metrics(oracle, model_name="per_record_majority_oracle").to_csv(
-        pending / "diagnostic_oracle_metrics.csv", index=False
+    _add_identity(
+        sleep_stage_metrics(oracle, model_name="per_record_majority_oracle"),
+        run_id=run_id,
+        config_sha256=config_sha256,
+    ).to_csv(pending / "diagnostic_oracle_metrics.csv", index=False)
+
+    window_metric_rows = []
+    window_modes: dict[str, pd.DataFrame] = {
+        "fixed_elapsed_operational": aligned_yasa,
+        "full_record": align_model_predictions(
+            full_labels,
+            predictions_full,
+            model_name=model_manifest["model_name"],
+        ),
+    }
+    trim_parts = []
+    for _, group in full_labels.groupby("record_id", sort=True):
+        trimmed, _ = apply_evaluation_window(
+            group,
+            mode="reference_trim_30m_sensitivity",
+            epoch_seconds=epoch_seconds,
+            reference_trim_margin_s=float(
+                evaluation["reference_trim_margin_seconds"]
+            ),
+        )
+        trim_parts.append(trimmed)
+    trimmed_labels = pd.concat(trim_parts, ignore_index=True)
+    window_modes["reference_trim_30m_sensitivity"] = align_model_predictions(
+        trimmed_labels,
+        predictions_full,
+        model_name=model_manifest["model_name"],
     )
+    for mode, frame in window_modes.items():
+        row = pooled_epoch_metrics(
+            frame, model_name=model_manifest["model_name"]
+        ).iloc[0].to_dict()
+        row["window_mode"] = mode
+        row["is_label_informed"] = mode == "reference_trim_30m_sensitivity"
+        window_metric_rows.append(row)
+    _add_identity(
+        pd.DataFrame(window_metric_rows),
+        run_id=run_id,
+        config_sha256=config_sha256,
+    ).to_csv(pending / "window_mode_metrics.csv", index=False)
 
     transition = transition_stratified_metrics(
         aligned_yasa,
@@ -366,15 +407,14 @@ def run_sleep_edf_core(
         included_probabilities,
         model_name=model_manifest["model_name"],
     )
-    confidence["confidence_histogram"].to_csv(
-        pending / "confidence_histogram.csv", index=False
-    )
-    confidence["retained_coverage"].to_csv(
-        pending / "retained_coverage.csv", index=False
-    )
-    confidence["classwise_calibration"].to_csv(
-        pending / "calibration.csv", index=False
-    )
+    for output_name, frame in [
+        ("confidence_histogram.csv", confidence["confidence_histogram"]),
+        ("retained_coverage.csv", confidence["retained_coverage"]),
+        ("calibration.csv", confidence["classwise_calibration"]),
+    ]:
+        _add_identity(
+            frame, run_id=run_id, config_sha256=config_sha256
+        ).to_csv(pending / output_name, index=False)
 
     sensitivity_rows = []
     probability_columns = ["prob_wake", "prob_n1", "prob_n2", "prob_n3", "prob_rem"]

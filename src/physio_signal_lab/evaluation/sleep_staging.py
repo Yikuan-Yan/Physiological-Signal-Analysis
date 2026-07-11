@@ -671,28 +671,66 @@ def participant_bootstrap_ci(
     participants = sorted(predictions["participant_id"].astype(str).unique())
     if not participants:
         raise ValueError("participant bootstrap requires non-empty predictions")
+    record_matrices: dict[str, dict[str, np.ndarray]] = {}
+    for (participant_id, record_id), group in predictions.groupby(
+        ["participant_id", "record_id"], sort=True
+    ):
+        record_matrices.setdefault(str(participant_id), {})[str(record_id)] = (
+            confusion_matrix(
+                group["mapped_stage"].astype(str),
+                group["predicted_stage"].astype(str),
+                labels=list(STAGE_ORDER),
+            ).astype(np.int64)
+        )
+
+    def metrics_from_matrix(matrix: np.ndarray) -> dict[str, float]:
+        total = int(matrix.sum())
+        row_sum = matrix.sum(axis=1)
+        column_sum = matrix.sum(axis=0)
+        diagonal = np.diag(matrix).astype(np.float64)
+        recall = np.divide(
+            diagonal,
+            row_sum,
+            out=np.zeros(len(STAGE_ORDER), dtype=np.float64),
+            where=row_sum > 0,
+        )
+        precision = np.divide(
+            diagonal,
+            column_sum,
+            out=np.zeros(len(STAGE_ORDER), dtype=np.float64),
+            where=column_sum > 0,
+        )
+        f1 = np.divide(
+            2.0 * precision * recall,
+            precision + recall,
+            out=np.zeros(len(STAGE_ORDER), dtype=np.float64),
+            where=(precision + recall) > 0,
+        )
+        accuracy = float(diagonal.sum() / total)
+        expected = float(np.dot(row_sum, column_sum) / (total * total))
+        kappa = (
+            float((accuracy - expected) / (1.0 - expected))
+            if expected < 1.0
+            else np.nan
+        )
+        return {
+            "accuracy": accuracy,
+            "balanced_accuracy": float(recall[row_sum > 0].mean()),
+            "macro_f1": float(f1.mean()),
+            "cohen_kappa": kappa,
+        }
+
     rng = np.random.default_rng(seed)
     estimates = {name: [] for name in ["accuracy", "balanced_accuracy", "macro_f1", "cohen_kappa"]}
     for _ in range(iterations):
         sampled_parts = rng.choice(participants, size=len(participants), replace=True)
-        sampled_groups = []
+        sample_matrix = np.zeros((len(STAGE_ORDER), len(STAGE_ORDER)), dtype=np.int64)
         for participant_id in sampled_parts:
-            participant = predictions[
-                predictions["participant_id"].astype(str) == participant_id
-            ]
-            records = sorted(participant["record_id"].astype(str).unique())
+            records = sorted(record_matrices[str(participant_id)])
             sampled_records = rng.choice(records, size=len(records), replace=True)
-            sampled_groups.extend(
-                participant[participant["record_id"].astype(str) == record_id]
-                for record_id in sampled_records
-            )
-        sample = pd.concat(sampled_groups, ignore_index=True)
-        row = _metrics_row(
-            record_id="bootstrap",
-            y_true=sample["mapped_stage"].astype(str).tolist(),
-            y_pred=sample["predicted_stage"].astype(str).tolist(),
-            model_name=model_name,
-        )
+            for record_id in sampled_records:
+                sample_matrix += record_matrices[str(participant_id)][str(record_id)]
+        row = metrics_from_matrix(sample_matrix)
         for name in estimates:
             estimates[name].append(float(row[name]))
 
