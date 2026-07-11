@@ -46,6 +46,7 @@ from physio_signal_lab.provenance import (
 from physio_signal_lab.release import build_release_bundle
 from physio_signal_lab.reporting import write_hrv_core_report
 from physio_signal_lab.mit_bih_psg import run_mit_bih_psg_respiratory_pilot
+from physio_signal_lab.mit_bih_psg_core import run_mit_bih_psg_core
 from physio_signal_lab.sleep_edf_benchmark import run_sleep_edf_pilot_benchmark
 from physio_signal_lab.sleep_edf_preflight import run_sleep_edf_preflight
 from physio_signal_lab.sleep_edf_core import run_sleep_edf_core
@@ -369,7 +370,10 @@ def sleep_edf_pilot_benchmark(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
-        records = [f"SC{int(subject):03d}1" for subject in config["selection"]["pilot_subjects"]]
+        records = [
+            f"SC{int(subject):03d}1"
+            for subject in config["selection"]["pilot_subjects"]
+        ]
     outputs = run_sleep_edf_pilot_benchmark(
         config,
         records=records,
@@ -406,7 +410,10 @@ def profile_yasa_runtime(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
-        records = [f"SC{int(subject):03d}1" for subject in config["selection"]["pilot_subjects"]]
+        records = [
+            f"SC{int(subject):03d}1"
+            for subject in config["selection"]["pilot_subjects"]
+        ]
     crop_seconds = None if args.full_night else args.crop_seconds
     outputs = run_yasa_profile(
         config,
@@ -424,7 +431,10 @@ def sleep_edf_clinical_education(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     records = _csv_record_override(args.records)
     if records is None:
-        records = [f"SC{int(subject):03d}1" for subject in config["selection"]["pilot_subjects"]]
+        records = [
+            f"SC{int(subject):03d}1"
+            for subject in config["selection"]["pilot_subjects"]
+        ]
     outputs = run_sleep_edf_clinical_education(
         config,
         records=records,
@@ -482,7 +492,11 @@ def validate_mit_bih_psg(args: argparse.Namespace) -> int:
     print(f"checksum_mismatches={checksum_mismatches}")
     print(f"incomplete_required_file_rows={incomplete_records}")
     print(f"bytes={int(validation['bytes'].sum())}")
-    return 0 if missing == 0 and checksum_mismatches == 0 and incomplete_records == 0 else 1
+    return (
+        0
+        if missing == 0 and checksum_mismatches == 0 and incomplete_records == 0
+        else 1
+    )
 
 
 def mit_bih_psg_respiratory_pilot(args: argparse.Namespace) -> int:
@@ -500,10 +514,25 @@ def mit_bih_psg_respiratory_pilot(args: argparse.Namespace) -> int:
     print(f"wrote {outputs.oxygen_artifact_review_csv}")
     print(f"wrote {outputs.dataset_readiness_csv}")
     print(f"wrote {outputs.event_windows_csv}")
+    print(f"wrote {outputs.figure_name_mapping_csv}")
+    print(f"wrote {outputs.manual_validation_index_csv}")
+    print(f"wrote {outputs.manual_validation_samples_parquet}")
     print(f"wrote {outputs.channel_quality_csv}")
     print(f"wrote {outputs.exploratory_indicators_csv}")
     print(f"wrote {outputs.report_md}")
     print(f"wrote {outputs.dataset_decision_md}")
+    return 0
+
+
+def mit_bih_psg_core(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    run_dir = run_mit_bih_psg_core(
+        config,
+        config_path=args.config,
+        run_root=args.run_root,
+        records=_csv_record_override(args.records),
+    )
+    print(f"completed run_id={run_dir.name} path={run_dir}")
     return 0
 
 
@@ -554,18 +583,14 @@ def run_ecg_core(args: argparse.Namespace) -> int:
         "artifact_sensitivity_csv": str(
             pending_dir / "artifacts" / "artifact_sensitivity.csv"
         ),
-        "artifact_summary_csv": str(
-            pending_dir / "artifacts" / "artifact_summary.csv"
-        ),
+        "artifact_summary_csv": str(pending_dir / "artifacts" / "artifact_summary.csv"),
         "frequency_window_metrics_csv": str(
             pending_dir / "frequency" / "frequency_window_metrics.csv"
         ),
         "hrv_record_summary_csv": str(
             pending_dir / "frequency" / "hrv_record_summary.csv"
         ),
-        "hrv_uncertainty_csv": str(
-            pending_dir / "frequency" / "hrv_uncertainty.csv"
-        ),
+        "hrv_uncertainty_csv": str(pending_dir / "frequency" / "hrv_uncertainty.csv"),
         "hrv_core_report_md": str(pending_dir / "reports" / "hrv_core_report.md"),
     }
     run_config = copy.deepcopy(config)
@@ -638,7 +663,9 @@ def run_ecg_core(args: argparse.Namespace) -> int:
     for path in sorted(item for item in pending_dir.rglob("*") if item.is_file()):
         artifacts.append(
             {
-                "path": (final_dir / path.relative_to(pending_dir)).resolve().as_posix(),
+                "path": (final_dir / path.relative_to(pending_dir))
+                .resolve()
+                .as_posix(),
                 "sha256": sha256_file(path),
                 "bytes": path.stat().st_size,
             }
@@ -716,31 +743,41 @@ def build_parser() -> argparse.ArgumentParser:
     sleep_edf_parser.set_defaults(func=sleep_edf_preflight)
 
     sleep_edf_download_parser = subparsers.add_parser("download-sleep-edf")
-    sleep_edf_download_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    sleep_edf_download_parser.add_argument(
+        "--config", default="configs/sleep_edf/default.yaml"
+    )
     sleep_edf_download_parser.add_argument("--records", default=None)
     sleep_edf_download_parser.add_argument("--overwrite", action="store_true")
     sleep_edf_download_parser.set_defaults(func=download_sleep_edf)
 
     sleep_edf_validate_parser = subparsers.add_parser("validate-sleep-edf")
-    sleep_edf_validate_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    sleep_edf_validate_parser.add_argument(
+        "--config", default="configs/sleep_edf/default.yaml"
+    )
     sleep_edf_validate_parser.add_argument("--records", default=None)
     sleep_edf_validate_parser.set_defaults(func=validate_sleep_edf)
 
     sleep_edf_benchmark_parser = subparsers.add_parser("run-sleep-edf-pilot-benchmark")
-    sleep_edf_benchmark_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    sleep_edf_benchmark_parser.add_argument(
+        "--config", default="configs/sleep_edf/default.yaml"
+    )
     sleep_edf_benchmark_parser.add_argument("--records", default=None)
     sleep_edf_benchmark_parser.add_argument("--output-prefix", default="pilot")
     sleep_edf_benchmark_parser.add_argument("--include-yasa", action="store_true")
     sleep_edf_benchmark_parser.set_defaults(func=sleep_edf_pilot_benchmark)
 
     sleep_edf_core_parser = subparsers.add_parser("run-sleep-edf-core")
-    sleep_edf_core_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    sleep_edf_core_parser.add_argument(
+        "--config", default="configs/sleep_edf/default.yaml"
+    )
     sleep_edf_core_parser.add_argument("--records", default=None)
     sleep_edf_core_parser.add_argument("--run-root", default="runs")
     sleep_edf_core_parser.set_defaults(func=sleep_edf_core)
 
     yasa_profile_parser = subparsers.add_parser("profile-yasa-runtime")
-    yasa_profile_parser.add_argument("--config", default="configs/sleep_edf/default.yaml")
+    yasa_profile_parser.add_argument(
+        "--config", default="configs/sleep_edf/default.yaml"
+    )
     yasa_profile_parser.add_argument("--records", default=None)
     yasa_profile_parser.add_argument("--crop-seconds", type=float, default=120.0)
     yasa_profile_parser.add_argument("--full-night", action="store_true")
@@ -756,21 +793,33 @@ def build_parser() -> argparse.ArgumentParser:
     clinical_parser.set_defaults(func=sleep_edf_clinical_education)
 
     mit_download_parser = subparsers.add_parser("download-mit-bih-psg")
-    mit_download_parser.add_argument("--config", default="configs/mit_bih_psg/default.yaml")
+    mit_download_parser.add_argument(
+        "--config", default="configs/mit_bih_psg/default.yaml"
+    )
     mit_download_parser.add_argument("--records", default=None)
     mit_download_parser.add_argument("--overwrite", action="store_true")
     mit_download_parser.set_defaults(func=download_mit_bih_psg)
 
     mit_validate_parser = subparsers.add_parser("validate-mit-bih-psg")
-    mit_validate_parser.add_argument("--config", default="configs/mit_bih_psg/default.yaml")
+    mit_validate_parser.add_argument(
+        "--config", default="configs/mit_bih_psg/default.yaml"
+    )
     mit_validate_parser.add_argument("--records", default=None)
     mit_validate_parser.set_defaults(func=validate_mit_bih_psg)
 
     mit_pilot_parser = subparsers.add_parser("run-mit-bih-psg-respiratory-pilot")
-    mit_pilot_parser.add_argument("--config", default="configs/mit_bih_psg/default.yaml")
+    mit_pilot_parser.add_argument(
+        "--config", default="configs/mit_bih_psg/default.yaml"
+    )
     mit_pilot_parser.add_argument("--records", default=None)
     mit_pilot_parser.add_argument("--output-prefix", default=None)
     mit_pilot_parser.set_defaults(func=mit_bih_psg_respiratory_pilot)
+
+    mit_core_parser = subparsers.add_parser("run-mit-bih-psg-core")
+    mit_core_parser.add_argument("--config", default="configs/mit_bih_psg/default.yaml")
+    mit_core_parser.add_argument("--records", default=None)
+    mit_core_parser.add_argument("--run-root", default="runs")
+    mit_core_parser.set_defaults(func=mit_bih_psg_core)
 
     run_parser = subparsers.add_parser("run-ecg-core")
     run_parser.add_argument("--config", default="configs/hrv/core.yaml")

@@ -46,6 +46,9 @@ class MitBihPsgPilotOutputs:
     oxygen_artifact_review_csv: Path
     dataset_readiness_csv: Path
     event_windows_csv: Path
+    figure_name_mapping_csv: Path
+    manual_validation_index_csv: Path
+    manual_validation_samples_parquet: Path
     channel_quality_csv: Path
     channel_quality_windows_csv: Path
     exploratory_indicators_csv: Path
@@ -70,7 +73,9 @@ def parse_aux_note(
     if stage_raw in excluded_stage_tokens:
         included = False
         included_sleep = False
-    return ParsedAuxNote(stage_raw, mapped_stage, included, included_sleep, event_tokens)
+    return ParsedAuxNote(
+        stage_raw, mapped_stage, included, included_sleep, event_tokens
+    )
 
 
 def _count_tokens(tokens: tuple[str, ...], target: set[str]) -> int:
@@ -119,10 +124,13 @@ def _output_paths(
                 )
             ),
             "event_windows_csv": Path(outputs["event_windows_csv"]),
-            "channel_quality_csv": Path(outputs["channel_quality_csv"]),
-            "channel_quality_windows_csv": Path(
-                outputs["channel_quality_windows_csv"]
+            "figure_name_mapping_csv": Path(outputs["figure_name_mapping_csv"]),
+            "manual_validation_index_csv": Path(outputs["manual_validation_index_csv"]),
+            "manual_validation_samples_parquet": Path(
+                outputs["manual_validation_samples_parquet"]
             ),
+            "channel_quality_csv": Path(outputs["channel_quality_csv"]),
+            "channel_quality_windows_csv": Path(outputs["channel_quality_windows_csv"]),
             "exploratory_indicators_csv": Path(outputs["exploratory_indicators_csv"]),
             "report_md": Path(outputs["report_md"]),
             "dataset_decision_md": Path(
@@ -157,7 +165,21 @@ def _output_paths(
             "dataset_readiness.csv",
         ),
         "event_windows_csv": _scoped_mit_bih_output_path(prefix, "event_windows.csv"),
-        "channel_quality_csv": _scoped_mit_bih_output_path(prefix, "channel_quality.csv"),
+        "figure_name_mapping_csv": _scoped_mit_bih_output_path(
+            prefix,
+            "figure_name_mapping.csv",
+        ),
+        "manual_validation_index_csv": _scoped_mit_bih_output_path(
+            prefix,
+            "manual_validation_index.csv",
+        ),
+        "manual_validation_samples_parquet": _scoped_mit_bih_output_path(
+            prefix,
+            "manual_validation_samples.parquet",
+        ),
+        "channel_quality_csv": _scoped_mit_bih_output_path(
+            prefix, "channel_quality.csv"
+        ),
         "channel_quality_windows_csv": _scoped_mit_bih_output_path(
             prefix,
             "channel_quality_windows.csv",
@@ -314,11 +336,15 @@ def respiratory_metrics(
             "sleep_epochs": sleep_epochs,
             "sleep_minutes": sleep_minutes,
             "sleep_hours": sleep_hours,
-            "wake_minutes": float((group["mapped_stage"] == "WAKE").sum()) * epoch_minutes,
-            "movement_or_excluded_minutes": float((~group["included"]).sum()) * epoch_minutes,
+            "wake_minutes": float((group["mapped_stage"] == "WAKE").sum())
+            * epoch_minutes,
+            "movement_or_excluded_minutes": float((~group["included"]).sum())
+            * epoch_minutes,
             "sleep_respiratory_event_count": sleep_resp_count,
             "sleep_respiratory_event_epochs": sleep_resp_epoch_count,
-            "all_epoch_respiratory_event_count": int(group["respiratory_event_count"].sum()),
+            "all_epoch_respiratory_event_count": int(
+                group["respiratory_event_count"].sum()
+            ),
             "annotation_event_burden_per_hour_proxy": annotation_proxy,
             "proxy_denominator_hours": sleep_hours,
             "proxy_limitations": (
@@ -355,7 +381,9 @@ def respiratory_metrics(
         }
         row["proxy_burden_bin"] = _proxy_burden_bin(annotation_proxy)
         delta = float(row["annotation_proxy_minus_source_reported_ahi"])
-        row["source_ahi_alignment_status"] = _source_ahi_alignment_status(delta, source_note)
+        row["source_ahi_alignment_status"] = _source_ahi_alignment_status(
+            delta, source_note
+        )
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -423,15 +451,17 @@ def source_ahi_alignment(metrics: pd.DataFrame) -> pd.DataFrame:
             review_focus = "Add or verify source AHI before alignment review."
         elif math.isfinite(abs_delta) and abs_delta > 10.0:
             review_priority = "manual_review_high"
-            review_focus = (
-                "Inspect event tokens, sleep/wake exclusion, and source scoring assumptions."
-            )
+            review_focus = "Inspect event tokens, sleep/wake exclusion, and source scoring assumptions."
         elif math.isfinite(abs_delta) and abs_delta > 5.0:
             review_priority = "manual_review_medium"
-            review_focus = "Review scoring assumptions if this record is used as an example."
+            review_focus = (
+                "Review scoring assumptions if this record is used as an example."
+            )
         else:
             review_priority = "low"
-            review_focus = "Token burden is close enough for the current educational proxy."
+            review_focus = (
+                "Token burden is close enough for the current educational proxy."
+            )
         rows.append(
             {
                 "record_id": record_id,
@@ -444,7 +474,9 @@ def source_ahi_alignment(metrics: pd.DataFrame) -> pd.DataFrame:
                 "review_priority": review_priority,
                 "dominant_respiratory_event_type": dominant_event_type,
                 "source_ahi_note": source_note,
-                "sleep_respiratory_event_count": int(row["sleep_respiratory_event_count"]),
+                "sleep_respiratory_event_count": int(
+                    row["sleep_respiratory_event_count"]
+                ),
                 "sleep_hours": _finite_or_nan(row.get("sleep_hours", math.nan)),
                 "hypopnea_annotation_tokens_per_sleep_hour_proxy": _finite_or_nan(
                     row.get("hypopnea_annotation_tokens_per_sleep_hour_proxy", math.nan)
@@ -474,7 +506,9 @@ def source_ahi_alignment(metrics: pd.DataFrame) -> pd.DataFrame:
     alignment = pd.DataFrame(rows)
     if alignment.empty:
         return alignment
-    alignment["_priority_rank"] = alignment["review_priority"].map(priority_rank).fillna(99)
+    alignment["_priority_rank"] = (
+        alignment["review_priority"].map(priority_rank).fillna(99)
+    )
     alignment = alignment.sort_values(
         ["_priority_rank", "absolute_delta_proxy_vs_source_ahi", "record_id"],
         ascending=[True, False, True],
@@ -516,8 +550,8 @@ def channel_qc_window(
     finite_values = values[finite]
     flatline_candidates = np.zeros(values.shape, dtype=bool)
     if values.size > 1:
-        same = finite[1:] & finite[:-1] & (
-            np.abs(np.diff(values)) <= flatline_tolerance
+        same = (
+            finite[1:] & finite[:-1] & (np.abs(np.diff(values)) <= flatline_tolerance)
         )
         flatline_candidates[:-1] |= same
         flatline_candidates[1:] |= same
@@ -599,12 +633,20 @@ def summarize_channel_quality(
         bad_windows = group["valid_fraction"].to_numpy() < min_valid_fraction
         longest_bad_window_run = 0.0
         for marked_start, marked_stop in zip(
-            np.flatnonzero(np.diff(np.r_[False, bad_windows, False].astype(np.int8)) == 1),
-            np.flatnonzero(np.diff(np.r_[False, bad_windows, False].astype(np.int8)) == -1),
+            np.flatnonzero(
+                np.diff(np.r_[False, bad_windows, False].astype(np.int8)) == 1
+            ),
+            np.flatnonzero(
+                np.diff(np.r_[False, bad_windows, False].astype(np.int8)) == -1
+            ),
         ):
             longest_bad_window_run = max(
                 longest_bad_window_run,
-                float(group.iloc[marked_start:marked_stop]["window_duration_seconds"].sum()),
+                float(
+                    group.iloc[marked_start:marked_stop][
+                        "window_duration_seconds"
+                    ].sum()
+                ),
             )
         reasons: list[str] = []
         if fractions["missing_fraction"] > max_missing_fraction:
@@ -700,7 +742,9 @@ def channel_quality(
                             "channel_name": str(channel_name),
                             "unit": str(record.units[channel_index]),
                             "sampling_rate_hz": fs,
-                            "record_duration_hours": float(header.sig_len) / fs / 3600.0,
+                            "record_duration_hours": float(header.sig_len)
+                            / fs
+                            / 3600.0,
                             "window_index": int(batch_start + relative_window),
                             "window_start_seconds": float(absolute_start) / fs,
                             "window_duration_seconds": float(stop - offset) / fs,
@@ -728,11 +772,17 @@ def _is_respiration_channel(channel_name: str) -> bool:
 
 def _is_spo2_channel(channel_name: str) -> bool:
     lower_name = str(channel_name).lower()
-    return any(marker in lower_name for marker in ("so2", "spo2", "sao2", "oxygen", "oxim"))
+    return any(
+        marker in lower_name for marker in ("so2", "spo2", "sao2", "oxygen", "oxim")
+    )
 
 
 def _channel_indices(record: Any, predicate: Any) -> list[int]:
-    return [index for index, channel in enumerate(record.sig_name) if predicate(str(channel))]
+    return [
+        index
+        for index, channel in enumerate(record.sig_name)
+        if predicate(str(channel))
+    ]
 
 
 def _scaled_plausible_spo2(signal: np.ndarray) -> np.ndarray:
@@ -755,7 +805,11 @@ def scale_spo2(signal: np.ndarray, *, unit: str) -> tuple[np.ndarray, str, str]:
         return values, "header_unit_percent_identity", "confirmed"
     if normalized_unit in {"1", "fraction", "proportion"}:
         finite = values[np.isfinite(values)]
-        if finite.size and float(np.min(finite)) >= 0.0 and float(np.max(finite)) <= 1.5:
+        if (
+            finite.size
+            and float(np.min(finite)) >= 0.0
+            and float(np.max(finite)) <= 1.5
+        ):
             return values * 100.0, "header_unit_fraction_times_100", "confirmed"
     return values, "ambiguous_or_unsupported_header_unit", "review_required"
 
@@ -775,8 +829,10 @@ def spo2_artifact_masks(
     dropout = ~finite
     same_candidates = np.zeros(values.shape, dtype=bool)
     if values.size > 1:
-        same = finite[1:] & finite[:-1] & (
-            np.abs(np.diff(values)) <= flatline_tolerance_pct
+        same = (
+            finite[1:]
+            & finite[:-1]
+            & (np.abs(np.diff(values)) <= flatline_tolerance_pct)
         )
         same_candidates[:-1] |= same
         same_candidates[1:] |= same
@@ -791,7 +847,9 @@ def spo2_artifact_masks(
         clipping_candidates,
         minimum_samples=max(2, int(math.ceil(clipping_min_seconds * fs))),
     )
-    plausible_range = finite & (values >= plausible_min_pct) & (values <= plausible_max_pct)
+    plausible_range = (
+        finite & (values >= plausible_min_pct) & (values <= plausible_max_pct)
+    )
     valid = plausible_range & ~dropout & ~flatline & ~clipping
     return {
         "finite": finite,
@@ -829,9 +887,7 @@ def _count_desaturation_events_v2(
     )
     padded = np.r_[False, candidate, False].astype(np.int8)
     changes = np.diff(padded)
-    raw_runs = list(
-        zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1))
-    )
+    raw_runs = list(zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)))
     merge_samples = int(round(merge_gap_seconds * fs))
     merged: list[tuple[int, int]] = []
     for start, stop in raw_runs:
@@ -933,7 +989,10 @@ def _count_desaturation_events(
     plausible_mask = np.asarray(plausible, dtype=bool)
     scope_mask = np.asarray(scope, dtype=bool)
     if not (
-        values.shape == baseline_values.shape == plausible_mask.shape == scope_mask.shape
+        values.shape
+        == baseline_values.shape
+        == plausible_mask.shape
+        == scope_mask.shape
     ):
         raise ValueError("signal, baseline, plausible, and scope arrays must match")
     desaturation_mask = (
@@ -1010,10 +1069,12 @@ def oxygen_saturation_metrics(
         raise RuntimeError("wfdb is required for MIT-BIH PSG WFDB files") from exc
 
     sleep_hours_by_record = {
-        str(row["record_id"]): float(row["sleep_hours"]) for _, row in respiratory.iterrows()
+        str(row["record_id"]): float(row["sleep_hours"])
+        for _, row in respiratory.iterrows()
     }
     epochs_by_record = {
-        str(record_id): group.copy() for record_id, group in epochs.groupby("record_id", sort=True)
+        str(record_id): group.copy()
+        for record_id, group in epochs.groupby("record_id", sort=True)
     }
     rows: list[dict[str, Any]] = []
     for record_id in records:
@@ -1065,12 +1126,16 @@ def oxygen_saturation_metrics(
                 row[f"recording_desaturation_{key}pct_event_count_proxy"] = math.nan
                 row[f"recording_desaturation_{key}pct_minutes_proxy"] = math.nan
                 row[f"sleep_desaturation_{key}pct_event_count_proxy"] = math.nan
-                row[f"sleep_desaturation_{key}pct_events_per_sleep_hour_proxy"] = math.nan
+                row[f"sleep_desaturation_{key}pct_events_per_sleep_hour_proxy"] = (
+                    math.nan
+                )
                 row[f"sleep_desaturation_{key}pct_minutes_proxy"] = math.nan
                 row[f"recording_desaturation_{key}pct_event_count_v2_proxy"] = math.nan
                 row[f"recording_desaturation_{key}pct_minutes_v2_proxy"] = math.nan
                 row[f"sleep_desaturation_{key}pct_event_count_v2_proxy"] = math.nan
-                row[f"sleep_desaturation_{key}pct_events_per_valid_hour_v2_proxy"] = math.nan
+                row[f"sleep_desaturation_{key}pct_events_per_valid_hour_v2_proxy"] = (
+                    math.nan
+                )
                 row[f"sleep_desaturation_{key}pct_minutes_v2_proxy"] = math.nan
                 row[f"desaturation_{key}pct_event_count_proxy"] = math.nan
                 row[f"desaturation_{key}pct_events_per_sleep_hour_proxy"] = math.nan
@@ -1107,7 +1172,9 @@ def oxygen_saturation_metrics(
             fs=fs,
             baseline_window_seconds=baseline_window_seconds,
         )
-        finite_fraction = float(finite.sum()) / float(signal.size) if signal.size else 0.0
+        finite_fraction = (
+            float(finite.sum()) / float(signal.size) if signal.size else 0.0
+        )
         plausible_fraction = (
             float(plausible.sum()) / float(signal.size) if signal.size else 0.0
         )
@@ -1135,16 +1202,22 @@ def oxygen_saturation_metrics(
                 else math.nan
             ),
             "median_spo2_pct_proxy": (
-                float(np.median(plausible_signal)) if plausible_signal.size else math.nan
+                float(np.median(plausible_signal))
+                if plausible_signal.size
+                else math.nan
             ),
             "min_spo2_pct_proxy": (
                 float(np.min(plausible_signal)) if plausible_signal.size else math.nan
             ),
             "p05_spo2_pct_proxy": (
-                float(np.percentile(plausible_signal, 5)) if plausible_signal.size else math.nan
+                float(np.percentile(plausible_signal, 5))
+                if plausible_signal.size
+                else math.nan
             ),
             "baseline_spo2_pct_proxy": (
-                float(np.percentile(plausible_signal, 95)) if plausible_signal.size else math.nan
+                float(np.percentile(plausible_signal, 95))
+                if plausible_signal.size
+                else math.nan
             ),
             "sleep_valid_fraction_pct": (
                 sleep_plausible_fraction * 100.0
@@ -1171,7 +1244,11 @@ def oxygen_saturation_metrics(
                 if sleep_plausible_signal.size and scaling_status == "confirmed"
                 else "scaling_review_required"
                 if scaling_status != "confirmed"
-                else ("available_recording_only" if plausible_signal.size else "no_plausible_spo2")
+                else (
+                    "available_recording_only"
+                    if plausible_signal.size
+                    else "no_plausible_spo2"
+                )
             ),
         }
         for threshold in low_spo2_thresholds_pct:
@@ -1203,8 +1280,12 @@ def oxygen_saturation_metrics(
                     fs=fs,
                     min_duration_seconds=min_desaturation_seconds,
                 )
-                row[f"recording_desaturation_{key}pct_event_count_proxy"] = int(recording_count)
-                row[f"recording_desaturation_{key}pct_minutes_proxy"] = recording_seconds / 60.0
+                row[f"recording_desaturation_{key}pct_event_count_proxy"] = int(
+                    recording_count
+                )
+                row[f"recording_desaturation_{key}pct_minutes_proxy"] = (
+                    recording_seconds / 60.0
+                )
             else:
                 row[f"recording_desaturation_{key}pct_event_count_proxy"] = math.nan
                 row[f"recording_desaturation_{key}pct_minutes_proxy"] = math.nan
@@ -1227,7 +1308,9 @@ def oxygen_saturation_metrics(
                 row[f"desaturation_{key}pct_minutes_proxy"] = sleep_seconds / 60.0
             else:
                 row[f"sleep_desaturation_{key}pct_event_count_proxy"] = math.nan
-                row[f"sleep_desaturation_{key}pct_events_per_sleep_hour_proxy"] = math.nan
+                row[f"sleep_desaturation_{key}pct_events_per_sleep_hour_proxy"] = (
+                    math.nan
+                )
                 row[f"sleep_desaturation_{key}pct_minutes_proxy"] = math.nan
                 row[f"desaturation_{key}pct_event_count_proxy"] = math.nan
                 row[f"desaturation_{key}pct_events_per_sleep_hour_proxy"] = math.nan
@@ -1235,17 +1318,17 @@ def oxygen_saturation_metrics(
             if plausible.any():
                 scored_recording_count, scored_recording_seconds = (
                     _count_desaturation_events_v2(
-                    signal,
-                    baseline=pre_event_baseline,
-                    valid=plausible,
-                    scope=np.ones(signal.shape, dtype=bool),
-                    fs=fs,
-                    drop_pct=float(drop),
-                    min_duration_seconds=min_desaturation_seconds,
-                    recovery_pct=recovery_pct,
-                    recovery_window_seconds=recovery_window_seconds,
-                    refractory_seconds=refractory_seconds,
-                    merge_gap_seconds=merge_gap_seconds,
+                        signal,
+                        baseline=pre_event_baseline,
+                        valid=plausible,
+                        scope=np.ones(signal.shape, dtype=bool),
+                        fs=fs,
+                        drop_pct=float(drop),
+                        min_duration_seconds=min_desaturation_seconds,
+                        recovery_pct=recovery_pct,
+                        recovery_window_seconds=recovery_window_seconds,
+                        refractory_seconds=refractory_seconds,
+                        merge_gap_seconds=merge_gap_seconds,
                     )
                 )
                 row[f"recording_desaturation_{key}pct_event_count_v2_proxy"] = int(
@@ -1258,18 +1341,20 @@ def oxygen_saturation_metrics(
                 row[f"recording_desaturation_{key}pct_event_count_v2_proxy"] = math.nan
                 row[f"recording_desaturation_{key}pct_minutes_v2_proxy"] = math.nan
             if sleep_plausible.any():
-                scored_sleep_count, scored_sleep_seconds = _count_desaturation_events_v2(
-                    signal,
-                    baseline=pre_event_baseline,
-                    valid=plausible,
-                    scope=sleep_mask,
-                    fs=fs,
-                    drop_pct=float(drop),
-                    min_duration_seconds=min_desaturation_seconds,
-                    recovery_pct=recovery_pct,
-                    recovery_window_seconds=recovery_window_seconds,
-                    refractory_seconds=refractory_seconds,
-                    merge_gap_seconds=merge_gap_seconds,
+                scored_sleep_count, scored_sleep_seconds = (
+                    _count_desaturation_events_v2(
+                        signal,
+                        baseline=pre_event_baseline,
+                        valid=plausible,
+                        scope=sleep_mask,
+                        fs=fs,
+                        drop_pct=float(drop),
+                        min_duration_seconds=min_desaturation_seconds,
+                        recovery_pct=recovery_pct,
+                        recovery_window_seconds=recovery_window_seconds,
+                        refractory_seconds=refractory_seconds,
+                        merge_gap_seconds=merge_gap_seconds,
+                    )
                 )
                 row[f"sleep_desaturation_{key}pct_event_count_v2_proxy"] = int(
                     scored_sleep_count,
@@ -1344,9 +1429,7 @@ def oxygen_artifact_review(oxygen: pd.DataFrame) -> pd.DataFrame:
             row.get("sleep_valid_fraction_pct", math.nan)
         )
         min_spo2 = _finite_or_nan(row.get("min_spo2_pct_proxy", math.nan))
-        below90 = _finite_or_nan(
-            row.get("time_below_90pct_pct_sleep_proxy", math.nan)
-        )
+        below90 = _finite_or_nan(row.get("time_below_90pct_pct_sleep_proxy", math.nan))
         odi3 = _finite_or_nan(
             row.get(
                 "sleep_desaturation_3pct_events_per_valid_hour_v2_proxy",
@@ -1374,11 +1457,18 @@ def oxygen_artifact_review(oxygen: pd.DataFrame) -> pd.DataFrame:
             flags.append("very_low_spo2_value")
         if math.isfinite(odi3_minus_proxy) and abs(odi3_minus_proxy) > 15.0:
             flags.append("odi_proxy_disagreement")
-        if math.isfinite(odi3) and math.isfinite(odi4) and odi3 > 0 and (odi4 / odi3) < 0.35:
+        if (
+            math.isfinite(odi3)
+            and math.isfinite(odi4)
+            and odi3 > 0
+            and (odi4 / odi3) < 0.35
+        ):
             flags.append("many_shallow_desaturations")
         if math.isfinite(below90) and below90 > 30.0:
             flags.append("high_sleep_time_below_90")
-        review_status = "artifact_review_recommended" if flags else "oxygen_review_ready"
+        review_status = (
+            "artifact_review_recommended" if flags else "oxygen_review_ready"
+        )
         review_priority = "high" if len(flags) >= 2 else ("medium" if flags else "low")
         rows.append(
             {
@@ -1412,14 +1502,13 @@ def dataset_readiness(
     quality: pd.DataFrame,
 ) -> pd.DataFrame:
     quality_by_record = {
-        str(record_id): group.copy() for record_id, group in quality.groupby("record_id", sort=True)
+        str(record_id): group.copy()
+        for record_id, group in quality.groupby("record_id", sort=True)
     }
     alignment_by_record = {
         str(row["record_id"]): row for _, row in source_alignment.iterrows()
     }
-    oxygen_by_record = {
-        str(row["record_id"]): row for _, row in oxygen.iterrows()
-    }
+    oxygen_by_record = {str(row["record_id"]): row for _, row in oxygen.iterrows()}
     oxygen_review_by_record = {
         str(row["record_id"]): row for _, row in oxygen_review.iterrows()
     }
@@ -1427,9 +1516,13 @@ def dataset_readiness(
     for _, metric in metrics.iterrows():
         record_id = str(metric["record_id"])
         record_quality = quality_by_record.get(record_id, pd.DataFrame())
-        respiration = record_quality.get("is_respiration_channel", pd.Series(dtype=bool))
+        respiration = record_quality.get(
+            "is_respiration_channel", pd.Series(dtype=bool)
+        )
         dynamic = record_quality.get("has_dynamic_signal", pd.Series(dtype=bool))
-        has_dynamic_respiration = bool((respiration.astype(bool) & dynamic.astype(bool)).any())
+        has_dynamic_respiration = bool(
+            (respiration.astype(bool) & dynamic.astype(bool)).any()
+        )
         alignment_row = alignment_by_record.get(record_id)
         oxygen_row = oxygen_by_record.get(record_id)
         oxygen_review_row = oxygen_review_by_record.get(record_id)
@@ -1482,9 +1575,7 @@ def dataset_readiness(
             limitations.append("oxygen_artifact_review_needed")
         if oxygen_learning_ready and respiratory_learning_ready:
             tier = "respiratory_plus_oxygen_learning_ready"
-            next_action = (
-                "Use as an educational respiratory-plus-oxygen example with diagnostic caveats."
-            )
+            next_action = "Use as an educational respiratory-plus-oxygen example with diagnostic caveats."
         elif respiratory_learning_ready:
             tier = "respiratory_annotation_learning_ready"
             next_action = (
@@ -1505,9 +1596,7 @@ def dataset_readiness(
             )
         elif has_sleep_aligned_oxygen:
             tier = "oxygen_learning_needs_context"
-            next_action = (
-                "Inspect SO2 artifacts and pair oxygen evidence with respiratory-event review."
-            )
+            next_action = "Inspect SO2 artifacts and pair oxygen evidence with respiratory-event review."
         else:
             tier = "limited_exploratory_evidence"
             next_action = "Use only for scoped signal or annotation inspection."
@@ -1566,14 +1655,18 @@ def build_dataset_decision_report(
             readiness["source_alignment_priority"].isin(
                 ["manual_review_high", "manual_review_medium"]
             )
-        ]["record_id"].astype(str).tolist()
+        ]["record_id"]
+        .astype(str)
+        .tolist()
         if not readiness.empty
         else []
     )
     oxygen_artifact_records = (
-        readiness[
-            readiness["oxygen_review_status"] == "artifact_review_recommended"
-        ]["record_id"].astype(str).tolist()
+        readiness[readiness["oxygen_review_status"] == "artifact_review_recommended"][
+            "record_id"
+        ]
+        .astype(str)
+        .tolist()
         if not readiness.empty
         else []
     )
@@ -1607,21 +1700,26 @@ def build_dataset_decision_report(
         f"- Records analyzed: {record_count}.",
         (
             "- Source alignment statuses: "
-            + ", ".join(f"{key}={value}" for key, value in sorted(alignment_counts.items()))
+            + ", ".join(
+                f"{key}={value}" for key, value in sorted(alignment_counts.items())
+            )
             if alignment_counts
             else "- Source alignment statuses: none."
         ),
         (
             "- Source alignment priorities: "
             + ", ".join(
-                f"{key}={value}" for key, value in sorted(alignment_priority_counts.items())
+                f"{key}={value}"
+                for key, value in sorted(alignment_priority_counts.items())
             )
             if alignment_priority_counts
             else "- Source alignment priorities: none."
         ),
         (
             "- Oxygen review statuses: "
-            + ", ".join(f"{key}={value}" for key, value in sorted(oxygen_counts.items()))
+            + ", ".join(
+                f"{key}={value}" for key, value in sorted(oxygen_counts.items())
+            )
             if oxygen_counts
             else "- Oxygen review statuses: none."
         ),
@@ -1687,7 +1785,9 @@ def event_window_summaries(
     max_events_per_record: int,
 ) -> pd.DataFrame:
     if pre_seconds < 0 or post_seconds <= 0:
-        raise ValueError("event window seconds must be non-negative pre and positive post")
+        raise ValueError(
+            "event window seconds must be non-negative pre and positive post"
+        )
     if max_events_per_record <= 0:
         raise ValueError("max_events_per_record must be positive")
     try:
@@ -1764,7 +1864,9 @@ def event_window_summaries(
                         "window_start_seconds": float(start_sample) / fs,
                         "window_stop_seconds": float(stop_sample) / fs,
                         "channel_name": str(channel_name),
-                        "is_respiration_channel": _is_respiration_channel(str(channel_name)),
+                        "is_respiration_channel": _is_respiration_channel(
+                            str(channel_name)
+                        ),
                         "is_spo2_channel": _is_spo2_channel(str(channel_name)),
                         "scaling_provenance": scaling_provenance,
                         "scaling_status": scaling_status,
@@ -1774,7 +1876,9 @@ def event_window_summaries(
                             else 0.0
                         ),
                         "min_value": (
-                            float(np.min(finite_signal)) if finite_signal.size else math.nan
+                            float(np.min(finite_signal))
+                            if finite_signal.size
+                            else math.nan
                         ),
                         "mean_value": (
                             float(np.mean(finite_signal, dtype=np.float64))
@@ -1782,7 +1886,9 @@ def event_window_summaries(
                             else math.nan
                         ),
                         "max_value": (
-                            float(np.max(finite_signal)) if finite_signal.size else math.nan
+                            float(np.max(finite_signal))
+                            if finite_signal.size
+                            else math.nan
                         ),
                         "std_value": (
                             float(np.std(finite_signal, dtype=np.float64))
@@ -1792,6 +1898,175 @@ def event_window_summaries(
                     }
                 )
     return pd.DataFrame(rows)
+
+
+def figure_name_mapping(
+    epochs: pd.DataFrame,
+    *,
+    records: list[str],
+    plots_per_record: int,
+) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for record_id in records:
+        selected = epochs[
+            (epochs["record_id"] == record_id)
+            & epochs["included_sleep"].astype(bool)
+            & (epochs["respiratory_event_count"] > 0)
+        ].head(plots_per_record)
+        for _, event in selected.iterrows():
+            sequence = int(event["annotation_sequence_index"])
+            absolute = int(event["absolute_epoch_index"])
+            rows.append(
+                {
+                    "record_id": record_id,
+                    "annotation_sequence_index": sequence,
+                    "absolute_epoch_index": absolute,
+                    "legacy_figure_name": f"{record_id}_epoch_{sequence:04d}.png",
+                    "v2_figure_name": (
+                        f"{record_id}_absolute_epoch_{absolute:04d}.png"
+                    ),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def manual_validation_subset(
+    *,
+    windows: list[dict[str, Any]],
+    selected_records: list[str],
+    raw_dir: str | Path,
+    epochs: pd.DataFrame,
+    pre_seconds: float,
+    post_seconds: float,
+    oxygen_config: dict[str, Any],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    try:
+        import wfdb
+    except ImportError as exc:
+        raise RuntimeError("wfdb is required for MIT-BIH PSG WFDB files") from exc
+    index_rows: list[dict[str, Any]] = []
+    sample_parts: list[pd.DataFrame] = []
+    for item in windows:
+        record_id = str(item["record_id"])
+        if record_id not in selected_records:
+            continue
+        absolute_epoch = int(item["absolute_epoch_index"])
+        matching = epochs[
+            (epochs["record_id"] == record_id)
+            & (epochs["absolute_epoch_index"] == absolute_epoch)
+        ]
+        if len(matching) != 1:
+            raise ValueError(
+                f"Manual validation window must match one epoch: {record_id} "
+                f"absolute_epoch_index={absolute_epoch}, matches={len(matching)}"
+            )
+        event = matching.iloc[0]
+        base = _base_path(raw_dir, record_id).as_posix()
+        header = wfdb.rdheader(base)
+        fs = float(header.fs)
+        selected_channels = [
+            index
+            for index, name in enumerate(header.sig_name)
+            if _is_respiration_channel(str(name)) or _is_spo2_channel(str(name))
+        ]
+        onset_seconds = float(event["onset_seconds"])
+        start_sample = max(0, int(math.floor((onset_seconds - pre_seconds) * fs)))
+        stop_sample = min(
+            int(header.sig_len),
+            int(math.ceil((onset_seconds + post_seconds) * fs)),
+        )
+        record = wfdb.rdrecord(
+            base,
+            sampfrom=start_sample,
+            sampto=stop_sample,
+            channels=selected_channels,
+            physical=True,
+        )
+        relative_samples = np.arange(stop_sample - start_sample, dtype=np.int64)
+        time_seconds = (relative_samples + start_sample) / fs
+        scaling_statuses: list[str] = []
+        for channel_index, channel_name in enumerate(record.sig_name):
+            raw_trace = np.asarray(record.p_signal[:, channel_index], dtype=np.float64)
+            unit = str(record.units[channel_index])
+            if _is_spo2_channel(str(channel_name)):
+                scaled_trace, scaling_provenance, scaling_status = scale_spo2(
+                    raw_trace,
+                    unit=unit,
+                )
+                masks = spo2_artifact_masks(
+                    scaled_trace,
+                    fs=fs,
+                    plausible_min_pct=float(oxygen_config["plausible_min_pct"]),
+                    plausible_max_pct=float(oxygen_config["plausible_max_pct"]),
+                    flatline_tolerance_pct=float(
+                        oxygen_config["flatline_tolerance_pct"]
+                    ),
+                    flatline_min_seconds=float(oxygen_config["flatline_min_seconds"]),
+                    clipping_min_seconds=float(oxygen_config["clipping_min_seconds"]),
+                )
+            else:
+                scaled_trace = raw_trace.copy()
+                scaling_provenance = "not_spo2"
+                scaling_status = "not_applicable"
+                finite = np.isfinite(raw_trace)
+                masks = {
+                    "valid": finite,
+                    "dropout": ~finite,
+                    "flatline": np.zeros(raw_trace.shape, dtype=bool),
+                    "clipping": np.zeros(raw_trace.shape, dtype=bool),
+                    "plausible_range": finite,
+                }
+            scaling_statuses.append(scaling_status)
+            candidate_event = (
+                (time_seconds >= onset_seconds)
+                & (
+                    time_seconds
+                    < onset_seconds + float(event["epoch_duration_seconds"])
+                )
+                & (int(event["respiratory_event_count"]) > 0)
+            )
+            sample_parts.append(
+                pd.DataFrame(
+                    {
+                        "record_id": record_id,
+                        "absolute_epoch_index": absolute_epoch,
+                        "stratum": str(item["stratum"]),
+                        "channel_name": str(channel_name),
+                        "unit": unit,
+                        "sample_index": relative_samples + start_sample,
+                        "time_seconds": time_seconds,
+                        "raw_trace": raw_trace,
+                        "scaled_trace": scaled_trace,
+                        "valid_mask": masks["valid"],
+                        "dropout_mask": masks["dropout"],
+                        "flatline_mask": masks["flatline"],
+                        "clipping_mask": masks["clipping"],
+                        "plausible_range_mask": masks["plausible_range"],
+                        "candidate_event_mask": candidate_event,
+                        "annotation_tokens": str(event["event_tokens"]),
+                        "scaling_provenance": scaling_provenance,
+                        "scaling_status": scaling_status,
+                    }
+                )
+            )
+        index_rows.append(
+            {
+                "record_id": record_id,
+                "absolute_epoch_index": absolute_epoch,
+                "annotation_sequence_index": int(event["annotation_sequence_index"]),
+                "stratum": str(item["stratum"]),
+                "window_start_seconds": float(start_sample) / fs,
+                "window_stop_seconds": float(stop_sample) / fs,
+                "annotation_tokens": str(event["event_tokens"]),
+                "scaling_statuses": ";".join(sorted(set(scaling_statuses))),
+                "review_decision": str(item["review_decision"]),
+                "reviewer_notes": str(item.get("reviewer_notes", "")),
+            }
+        )
+    samples = (
+        pd.concat(sample_parts, ignore_index=True) if sample_parts else pd.DataFrame()
+    )
+    return pd.DataFrame(index_rows), samples
 
 
 def plot_event_windows(
@@ -1902,13 +2177,12 @@ def _legacy_clinical_indicators_not_for_new_runs(
 ) -> pd.DataFrame:
     rows: list[dict[str, str]] = []
     quality_by_record = {
-        str(record_id): group.copy() for record_id, group in quality.groupby("record_id", sort=True)
+        str(record_id): group.copy()
+        for record_id, group in quality.groupby("record_id", sort=True)
     }
     oxygen_by_record = {}
     if oxygen is not None and not oxygen.empty:
-        oxygen_by_record = {
-            str(row["record_id"]): row for _, row in oxygen.iterrows()
-        }
+        oxygen_by_record = {str(row["record_id"]): row for _, row in oxygen.iterrows()}
     for _, metric in metrics.iterrows():
         record_id = str(metric["record_id"])
         burden = float(metric["ahi_style_events_per_sleep_hour"])
@@ -1921,15 +2195,23 @@ def _legacy_clinical_indicators_not_for_new_runs(
         )
         has_dynamic_respiration = bool(
             (
-                record_quality.get("is_respiration_channel", pd.Series(dtype=bool)).astype(bool)
-                & record_quality.get("has_dynamic_signal", pd.Series(dtype=bool)).astype(bool)
+                record_quality.get(
+                    "is_respiration_channel", pd.Series(dtype=bool)
+                ).astype(bool)
+                & record_quality.get(
+                    "has_dynamic_signal", pd.Series(dtype=bool)
+                ).astype(bool)
             ).any()
         )
         has_spo2 = bool(
-            (record_quality.get("is_spo2_channel", pd.Series(dtype=bool))).astype(bool).any()
+            (record_quality.get("is_spo2_channel", pd.Series(dtype=bool)))
+            .astype(bool)
+            .any()
         )
         oxygen_row = oxygen_by_record.get(record_id)
-        oxygen_status = str(oxygen_row["oxygen_status"]) if oxygen_row is not None else ""
+        oxygen_status = (
+            str(oxygen_row["oxygen_status"]) if oxygen_row is not None else ""
+        )
         desat3 = (
             float(
                 oxygen_row.get(
@@ -2024,7 +2306,9 @@ def _legacy_clinical_indicators_not_for_new_runs(
                 "record_id": record_id,
                 "domain": "signal_quality",
                 "indicator": "respiration_channel_available",
-                "status": "available" if has_respiration and has_dynamic_respiration else "review_needed",
+                "status": "available"
+                if has_respiration and has_dynamic_respiration
+                else "review_needed",
                 "evidence": (
                     "Respiration channel is present with dynamic sampled signal."
                     if has_respiration and has_dynamic_respiration
@@ -2045,7 +2329,11 @@ def _legacy_clinical_indicators_not_for_new_runs(
                 "status": (
                     "oxygen_desaturation_available"
                     if oxygen_status == "available"
-                    else ("available_for_later_analysis" if has_spo2 else "not_available_in_record")
+                    else (
+                        "available_for_later_analysis"
+                        if has_spo2
+                        else "not_available_in_record"
+                    )
                 ),
                 "evidence": (
                     f"ODI 3% {_fmt(desat3)} events per sleep hour; "
@@ -2230,7 +2518,9 @@ def build_report(
             source_alignment_rows.append(
                 {
                     "record": row["record_id"],
-                    "annotation/h": _fmt(row["annotation_ahi_style_events_per_sleep_hour"]),
+                    "annotation/h": _fmt(
+                        row["annotation_ahi_style_events_per_sleep_hour"]
+                    ),
                     "source AHI": _fmt(row["source_reported_ahi"]),
                     "delta": _fmt(row["delta_events_per_sleep_hour"]),
                     "status": row["alignment_status"],
@@ -2254,7 +2544,11 @@ def build_report(
                 }
             )
 
-    has_any_spo2 = bool(quality["is_spo2_channel"].astype(bool).any()) if not quality.empty else False
+    has_any_spo2 = (
+        bool(quality["is_spo2_channel"].astype(bool).any())
+        if not quality.empty
+        else False
+    )
     records_with_spo2 = sorted(
         {
             str(row["record_id"])
@@ -2287,7 +2581,9 @@ def build_report(
                 "median %": _fmt(row["median_spo2_pct"]),
                 "min %": _fmt(row["min_spo2_pct"]),
                 "below 90 %": _fmt(row.get("time_below_90pct_pct_recording", math.nan)),
-                "below 90 % sleep": _fmt(row.get("time_below_90pct_pct_sleep", math.nan)),
+                "below 90 % sleep": _fmt(
+                    row.get("time_below_90pct_pct_sleep", math.nan)
+                ),
                 "ODI 3%": _fmt(row.get("sleep_odi_3pct_events_per_hour", math.nan)),
                 "ODI 4%": _fmt(row.get("sleep_odi_4pct_events_per_hour", math.nan)),
                 "rule": row.get("desaturation_scoring_rule", ""),
@@ -2556,9 +2852,9 @@ def build_proxy_dataset_decision_report(
 ) -> str:
     tier_counts = readiness["exploratory_evidence_tier"].value_counts().to_dict()
     source_review = int(
-        source_alignment["review_priority"].isin(
-            ["manual_review_high", "manual_review_medium", "separate_source_review"]
-        ).sum()
+        source_alignment["review_priority"]
+        .isin(["manual_review_high", "manual_review_medium", "separate_source_review"])
+        .sum()
     )
     oxygen_review_count = int(
         (oxygen_review["oxygen_review_status"] == "artifact_review_recommended").sum()
@@ -2765,7 +3061,9 @@ def run_mit_bih_psg_respiratory_pilot(
 ) -> MitBihPsgPilotOutputs:
     selected_records = mit_bih_psg_records(config, records)
     outputs = config["outputs"]
-    validation = validate_mit_bih_psg_manifest(outputs["manifest_csv"], records=selected_records)
+    validation = validate_mit_bih_psg_manifest(
+        outputs["manifest_csv"], records=selected_records
+    )
     if not bool(validation["checksum_ok"].all()) or not bool(
         validation["required_file_set_complete"].all()
     ):
@@ -2835,7 +3133,8 @@ def run_mit_bih_psg_respiratory_pilot(
             float(value) for value in oxygen_config.get("desaturation_drop_pct", [3, 4])
         ],
         low_spo2_thresholds_pct=[
-            float(value) for value in oxygen_config.get("low_spo2_thresholds_pct", [90, 88])
+            float(value)
+            for value in oxygen_config.get("low_spo2_thresholds_pct", [90, 88])
         ],
         min_desaturation_seconds=float(
             oxygen_config.get("min_desaturation_seconds", 10.0)
@@ -2853,8 +3152,7 @@ def run_mit_bih_psg_respiratory_pilot(
         refractory_seconds=float(oxygen_config["refractory_seconds"]),
         merge_gap_seconds=float(oxygen_config["merge_gap_seconds"]),
         sensitivity_min_durations_seconds=[
-            float(value)
-            for value in oxygen_config["sensitivity_min_durations_seconds"]
+            float(value) for value in oxygen_config["sensitivity_min_durations_seconds"]
         ],
         rule_version=str(oxygen_config["rule_version"]),
     )
@@ -2885,6 +3183,21 @@ def run_mit_bih_psg_respiratory_pilot(
         post_seconds=float(event_config.get("post_seconds", 60.0)),
         plot_events_per_record=int(event_config.get("plot_events_per_record", 2)),
     )
+    figure_mapping = figure_name_mapping(
+        epochs,
+        records=selected_records,
+        plots_per_record=int(event_config.get("plot_events_per_record", 2)),
+    )
+    manual_config = config["manual_validation_subset"]
+    manual_index, manual_samples = manual_validation_subset(
+        windows=list(manual_config["windows"]),
+        selected_records=selected_records,
+        raw_dir=raw_dir,
+        epochs=epochs,
+        pre_seconds=float(manual_config["pre_seconds"]),
+        post_seconds=float(manual_config["post_seconds"]),
+        oxygen_config=oxygen_config,
+    )
     indicators = exploratory_indicators(metrics, quality, oxygen)
 
     epochs_out = output_paths["annotation_epochs_csv"]
@@ -2894,6 +3207,9 @@ def run_mit_bih_psg_respiratory_pilot(
     oxygen_review_out = output_paths["oxygen_artifact_review_csv"]
     readiness_out = output_paths["dataset_readiness_csv"]
     event_windows_out = output_paths["event_windows_csv"]
+    figure_mapping_out = output_paths["figure_name_mapping_csv"]
+    manual_index_out = output_paths["manual_validation_index_csv"]
+    manual_samples_out = output_paths["manual_validation_samples_parquet"]
     quality_out = output_paths["channel_quality_csv"]
     quality_windows_out = output_paths["channel_quality_windows_csv"]
     indicators_out = output_paths["exploratory_indicators_csv"]
@@ -2907,6 +3223,9 @@ def run_mit_bih_psg_respiratory_pilot(
         oxygen_review_out,
         readiness_out,
         event_windows_out,
+        figure_mapping_out,
+        manual_index_out,
+        manual_samples_out,
         quality_out,
         quality_windows_out,
         indicators_out,
@@ -2921,6 +3240,9 @@ def run_mit_bih_psg_respiratory_pilot(
     oxygen_review.to_csv(oxygen_review_out, index=False)
     readiness.to_csv(readiness_out, index=False)
     event_windows.to_csv(event_windows_out, index=False)
+    figure_mapping.to_csv(figure_mapping_out, index=False)
+    manual_index.to_csv(manual_index_out, index=False)
+    manual_samples.to_parquet(manual_samples_out, index=False)
     quality.to_csv(quality_out, index=False)
     quality_windows.to_csv(quality_windows_out, index=False)
     indicators.to_csv(indicators_out, index=False)
@@ -2955,6 +3277,9 @@ def run_mit_bih_psg_respiratory_pilot(
         oxygen_artifact_review_csv=oxygen_review_out,
         dataset_readiness_csv=readiness_out,
         event_windows_csv=event_windows_out,
+        figure_name_mapping_csv=figure_mapping_out,
+        manual_validation_index_csv=manual_index_out,
+        manual_validation_samples_parquet=manual_samples_out,
         channel_quality_csv=quality_out,
         channel_quality_windows_csv=quality_windows_out,
         exploratory_indicators_csv=indicators_out,

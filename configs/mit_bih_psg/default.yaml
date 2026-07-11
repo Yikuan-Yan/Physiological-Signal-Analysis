@@ -68,7 +68,8 @@ selection:
 
 annotations:
   epoch_seconds: 30
-  grid_tolerance_seconds: 0.001
+  # Some WFDB annotations are one 250 Hz sample (0.004 s) from the 30 s grid.
+  grid_tolerance_seconds: 0.005
   sleep_stage_mapping:
     W: WAKE
     "1": N1
@@ -121,6 +122,36 @@ event_review:
   max_events_per_record: 5
   plot_events_per_record: 2
 
+manual_validation_subset:
+  pre_seconds: 30
+  post_seconds: 60
+  windows:
+    - record_id: slp60
+      absolute_epoch_index: 4
+      stratum: clean_oxygen_candidate
+      review_decision: implementation_check_pass
+      reviewer_notes: SO2 is unit-confirmed and stable near 96%; respiratory traces and epoch overlay are coherent.
+    - record_id: slp66
+      absolute_epoch_index: 4
+      stratum: high_oxygen_artifact_candidate
+      review_decision: artifact_review_required
+      reviewer_notes: SO2 is plausible but step-like with large baseline shifts; retain only as an artifact-review example.
+    - record_id: slp16
+      absolute_epoch_index: 40
+      stratum: nonzero_annotation_onset
+      review_decision: implementation_check_pass
+      reviewer_notes: Sequence 14 maps to absolute epoch 40 and the overlay is correctly placed at 1200-1230 s.
+    - record_id: slp41
+      absolute_epoch_index: 0
+      stratum: low_annotation_burden_no_event
+      review_decision: implementation_check_pass
+      reviewer_notes: No respiratory event token is present; bookkeeping preserves the negative-reference window without inventing an event.
+    - record_id: slp59
+      absolute_epoch_index: 58
+      stratum: high_annotation_burden_with_oxygen
+      review_decision: implementation_check_pass_with_mask
+      reviewer_notes: Respiratory overlay is aligned; the negative SO2 block is excluded by the artifact mask and must not enter the denominator.
+
 outputs:
   manifest_csv: data/manifests/mit_bih_psg.csv
   download_summary_csv: results/mit_bih_psg/download_summary.csv
@@ -132,6 +163,9 @@ outputs:
   oxygen_artifact_review_csv: results/mit_bih_psg/pilot_oxygen_artifact_review.csv
   dataset_readiness_csv: results/mit_bih_psg/pilot_dataset_readiness.csv
   event_windows_csv: results/mit_bih_psg/pilot_event_windows.csv
+  figure_name_mapping_csv: results/mit_bih_psg/pilot_figure_name_mapping.csv
+  manual_validation_index_csv: results/mit_bih_psg/pilot_manual_validation_index.csv
+  manual_validation_samples_parquet: results/mit_bih_psg/pilot_manual_validation_samples.parquet
   event_plot_dir: figures/mit_bih_psg
   channel_quality_csv: results/mit_bih_psg/pilot_channel_quality.csv
   channel_quality_windows_csv: results/mit_bih_psg/pilot_channel_quality_windows.csv
