@@ -1,8 +1,11 @@
 # HRV v2 Before/After Comparison
 
-Date: 2026-07-11  
-Replacement run: `20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2`  
-Code commit: `4006f459c8866ff19b70758ee420dbae7f775770`  
+Date: 2026-07-11
+
+Replacement run: `20260711T004738Z-4006f45-6f9108b5-fantasia-hrv-core-v2`
+
+Code commit: `4006f459c8866ff19b70758ee420dbae7f775770`
+
 Legacy baseline: tracked `results/hrv/` artifacts from reviewed commit `1d5125c`
 
 ## Decision
