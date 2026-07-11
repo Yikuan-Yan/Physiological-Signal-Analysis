@@ -510,7 +510,7 @@ def validate_mit_bih_psg(args: argparse.Namespace) -> int:
         records=records,
     )
     validation_out = _ensure_parent(config["outputs"]["validation_csv"])
-    validation.to_csv(validation_out, index=False)
+    validation.to_csv(validation_out, index=False, lineterminator="\n")
     missing = int((~validation["exists"]).sum())
     checksum_mismatches = int((~validation["checksum_ok"]).sum())
     incomplete_records = int((~validation["required_file_set_complete"]).sum())

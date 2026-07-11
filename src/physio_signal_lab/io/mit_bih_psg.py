@@ -145,7 +145,7 @@ def update_mit_bih_psg_manifest_checksums(
     out = Path(output_path or manifest_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=MANIFEST_COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=MANIFEST_COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return out
@@ -166,7 +166,8 @@ def validate_mit_bih_psg_manifest(
 
     rows: list[dict[str, Any]] = []
     for _, item in manifest.iterrows():
-        local_path = Path(str(item["local_path"]))
+        manifest_local_path = Path(str(item["local_path"]))
+        local_path = manifest_local_path
         if not local_path.is_absolute():
             local_path = (manifest_path.parent / local_path).resolve(strict=False)
         declared = (
@@ -182,7 +183,7 @@ def validate_mit_bih_psg_manifest(
             {
                 "record_id": str(item["record_id"]),
                 "file_extension": local_path.suffix.lstrip("."),
-                "local_path": local_path.as_posix(),
+                "local_path": manifest_local_path.as_posix(),
                 "exists": exists,
                 "bytes": local_path.stat().st_size if exists else 0,
                 "expected_sha256": expected_sha,
